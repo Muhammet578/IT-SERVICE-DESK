@@ -19,7 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\DTO\TicketCreateData;
 use App\DTO\TicketAssignmentData;
 use Symfony\Component\Form\FormError;
-
+use App\DTO\CommentCreateData;
+use App\Form\CommentCreateType;
 
 
 final class TicketController extends AbstractController
@@ -142,9 +143,15 @@ final class TicketController extends AbstractController
         // Получаем данные для существующего Twig-шаблона
         $ticketData = $catalog->findById($id);
 
+        $commentForm = $this->createForm(
+            CommentCreateType::class,
+            new CommentCreateData()
+        );
+
         return $this->render('ticket/show.html.twig', [
             'ticket' => $ticketData,
             'ticketEntity' => $ticket,
+            'commentForm' => $commentForm->createView(),
         ]);
     }
 

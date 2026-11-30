@@ -352,7 +352,8 @@
             </div>
 
         </section>
-
+        {# Чат заявки #}
+        {% include 'ticket/chat.html.twig' %}
     </div>
-
+    <script src="{{ asset('js/ticket-chat.js') }}" defer></script>
 {% endblock %}

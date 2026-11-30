@@ -1,0 +1,109 @@
+<section
+    class="card isd-ticket-detail-card mb-4"
+    id="ticket-chat"
+    data-list-url="{{ path('app_ticket_comments', {id: ticketEntity.id}) }}"
+>
+
+    {# Заголовок чата #}
+    <div class="card-header p-4">
+
+        <div class="d-flex align-items-center justify-content-between">
+
+            <div>
+                <h2 class="h5 fw-bold mb-1">
+                    💬 Обсуждение заявки
+                </h2>
+
+                <p class="isd-tickets-description small mb-0">
+                    Общение с технической поддержкой
+                </p>
+            </div>
+
+            <span
+                id="chat-connection"
+                class="isd-tickets-description small"
+                role="status"
+            >
+                Подключение...
+            </span>
+
+        </div>
+
+    </div>
+
+    {# История сообщений #}
+    <div class="card-body p-4">
+
+        <div
+            id="chat-messages"
+            style="height: 360px; overflow-y: auto;"
+        >
+            <p class="isd-tickets-description text-center mt-4">
+                Загрузка сообщений...
+            </p>
+        </div>
+
+    </div>
+
+    {# Отправка сообщения #}
+    <div class="card-footer isd-ticket-detail-footer p-4">
+
+        <div
+            id="chat-error"
+            class="text-danger small mb-2"
+            role="alert"
+            hidden
+        ></div>
+
+        <div
+            id="chat-readonly"
+            {% if is_granted('COMMENT', ticketEntity) %}hidden{% endif %}
+        >
+
+            <p class="isd-tickets-description mb-0">
+                Переписка доступна только для чтения.
+            </p>
+
+        </div>
+
+        <div
+            id="chat-form-container"
+            {% if not is_granted('COMMENT', ticketEntity) %}hidden{% endif %}
+        >
+
+            {{ form_start(commentForm, {
+                action: path('app_ticket_comments_create', {
+                    id: ticketEntity.id
+                }),
+                method: 'POST',
+                attr: {
+                    id: 'chat-form'
+                }
+            }) }}
+
+            {{ form_widget(commentForm.content, {
+                    attr: {
+                        id: 'chat-content',
+                        'aria-label': 'Текст сообщения'
+                    }
+                }) }}
+
+            <div class="d-flex justify-content-end mt-3">
+
+                <button
+                    type="submit"
+                    id="chat-submit"
+                    class="btn isd-tickets-primary"
+                >
+                    Отправить сообщение →
+                </button>
+
+            </div>
+
+            {{ form_end(commentForm) }}
+
+        </div>
+
+    </div>
+
+</section>

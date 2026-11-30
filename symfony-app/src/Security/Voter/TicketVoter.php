@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Security\Voter;
 
 use App\Entity\Ticket;
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use App\Entity\User;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
-
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class TicketVoter extends Voter
 {
@@ -18,9 +17,10 @@ final class TicketVoter extends Voter
     public const CHANGE_STATUS = 'CHANGE_STATUS';
     public const DELETE = 'DELETE';
     public const ASSIGN = 'ASSIGN';
+    public const COMMENT = 'COMMENT';
 
     public function __construct(
-        private AccessDecisionManagerInterface $accessDecisionManager
+        private readonly AccessDecisionManagerInterface $accessDecisionManager
     ) {}
 
     protected function supports(
@@ -34,6 +34,7 @@ final class TicketVoter extends Voter
                 self::CHANGE_STATUS,
                 self::DELETE,
                 self::ASSIGN,
+                self::COMMENT,
             ], true);
     }
 
@@ -44,10 +45,13 @@ final class TicketVoter extends Voter
     ): bool {
         $user = $token->getUser();
 
-        // Гостям и заблокированным пользователям доступ запрещён
+        // Гостям и неактивным пользователям доступ запрещён
         if (!$user instanceof User || !$user->isActive()) {
             return false;
         }
+
+        // Проверяем статус заявки
+        $isClosed = $subject->getStatus()->getName() === 'Закрыта';
 
         // Удалять заявки может только администратор
         if ($attribute === self::DELETE) {
@@ -55,6 +59,20 @@ final class TicketVoter extends Voter
                 $token,
                 ['ROLE_ADMIN']
             );
+        }
+
+        // Назначение исполнителя
+        if ($attribute === self::ASSIGN) {
+            return !$isClosed
+                && $this->accessDecisionManager->decide(
+                    $token,
+                    ['ROLE_MANAGER']
+                );
+        }
+
+        // Запрещаем отправку сообщений в закрытых заявках
+        if ($attribute === self::COMMENT && $isClosed) {
+            return false;
         }
 
         // Менеджер и администратор могут выполнять
@@ -87,7 +105,8 @@ final class TicketVoter extends Voter
             ['ROLE_TECHNICIAN']
         )) {
             return match ($attribute) {
-                self::VIEW => $isOwner || $isAssigned,
+                self::VIEW,
+                self::COMMENT => $isOwner || $isAssigned,
 
                 self::EDIT,
                 self::CHANGE_STATUS => $isAssigned,
@@ -96,16 +115,13 @@ final class TicketVoter extends Voter
             };
         }
 
-        if ($attribute === self::ASSIGN) {
-            return $ticketIsOpen =
-                $subject->getStatus()->getName() !== 'Закрыта'
-                && $this->accessDecisionManager->decide(
-                    $token,
-                    ['ROLE_MANAGER']
-                );
-        }
+        // Обычный пользователь может просматривать
+        // и комментировать только собственные заявки
+        return match ($attribute) {
+            self::VIEW,
+            self::COMMENT => $isOwner,
 
-        // Обычный пользователь может смотреть только свои заявки
-        return $attribute === self::VIEW && $isOwner;
+            default => false,
+        };
     }
 }
