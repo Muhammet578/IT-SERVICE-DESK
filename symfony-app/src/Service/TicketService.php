@@ -7,8 +7,11 @@ namespace App\Service;
 use App\DTO\TicketCreateData;
 use App\Entity\Ticket;
 use App\Entity\User;
+use App\Http\Response;
 use App\Repository\StatusRepository;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\DTO\TicketAssignmentData;
 
 final class TicketService {
     public function __construct(
@@ -44,5 +47,41 @@ final class TicketService {
         $this->entityManager->flush();
         
         return $ticket;
+    }
+    public function assign(
+        Ticket $ticket,
+        TicketAssignmentData $data
+    ): void {
+        $assignee = $data->assignedTo;
+
+        if ($assignee === null) {
+            throw new \InvalidArgumentException(
+                'Не выбран исполнитель.'
+            );
+        }
+
+        if (!$assignee->isActive()) {
+            throw new \DomainException(
+                'Нельзя назначить неактивного пользователя.'
+            );
+        }
+
+        $allowedRoles = ['admin', 'manager', 'technician'];
+
+        if (!in_array($assignee->getRole()->getName(), $allowedRoles, true)) {
+            throw new \DomainException(
+                'Пользователь не может быть исполнителем.'
+            );
+        }
+
+        if ($ticket->getStatus()->getName() === 'Закрыта') {
+            throw new \DomainException(
+                'Нельзя переназначить закрытую заявку.'
+            );
+        }
+
+        $ticket->setAssignedTo($assignee);
+        $ticket->setUpdatedAt(new \DateTimeImmutable());
+        $this->entityManager->flush();
     }
 }

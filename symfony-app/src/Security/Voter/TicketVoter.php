@@ -17,6 +17,7 @@ final class TicketVoter extends Voter
     public const EDIT = 'EDIT';
     public const CHANGE_STATUS = 'CHANGE_STATUS';
     public const DELETE = 'DELETE';
+    public const ASSIGN = 'ASSIGN';
 
     public function __construct(
         private AccessDecisionManagerInterface $accessDecisionManager
@@ -32,6 +33,7 @@ final class TicketVoter extends Voter
                 self::EDIT,
                 self::CHANGE_STATUS,
                 self::DELETE,
+                self::ASSIGN,
             ], true);
     }
 
@@ -92,6 +94,15 @@ final class TicketVoter extends Voter
 
                 default => false,
             };
+        }
+
+        if ($attribute === self::ASSIGN) {
+            return $ticketIsOpen =
+                $subject->getStatus()->getName() !== 'Закрыта'
+                && $this->accessDecisionManager->decide(
+                    $token,
+                    ['ROLE_MANAGER']
+                );
         }
 
         // Обычный пользователь может смотреть только свои заявки

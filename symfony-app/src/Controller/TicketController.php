@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\DTO\TicketCreateData;
+use App\DTO\TicketAssignmentData;
+use Symfony\Component\Form\FormError;
 
 
 
@@ -148,43 +150,71 @@ final class TicketController extends AbstractController
 
     #[Route('/tickets/{id}/edit', name: 'app_tickets_edit', requirements: ['id' => '[1-9]\d*'], methods: ['GET', 'POST'])]
     public function edit(
-        int $id,
-        Request $request,
-        TicketRepository $ticketRepository,
-        EntityManagerInterface $entityManager
-    ): Response {
-        // 1. Получаем заявку
-        $ticket = $ticketRepository->find($id);
+    int $id,
+    Request $request,
+    TicketRepository $ticketRepository,
+    EntityManagerInterface $entityManager,
+    TicketService $ticketService
+): Response {
+    // 1. Получаем заявку
+    $ticket = $ticketRepository->find($id);
 
-        if ($ticket === null) {
-            throw $this->createNotFoundException(
-                'Заявка не найдена'
-            );
+    if ($ticket === null) {
+        throw $this->createNotFoundException(
+            'Заявка не найдена'
+        );
+    }
+
+    // 2. Проверяем право редактирования
+    $this->denyAccessUnlessGranted(
+        TicketVoter::EDIT,
+        $ticket
+    );
+
+    // 3. Проверяем право назначения исполнителя
+    $canAssign = $this->isGranted(
+        TicketVoter::ASSIGN,
+        $ticket
+    );
+
+    // 4. Создаём форму
+    $form = $this->createForm(
+        TicketEditType::class,
+        $ticket,
+        [
+            'can_assign' => $canAssign,
+        ]
+    );
+
+    $form->handleRequest($request);
+
+    // 5. Проверяем форму
+    if ($form->isSubmitted() && $form->isValid()) {
+
+        $assignee = null;
+
+        if ($canAssign && $form->has('assignedTo')) {
+            $assignee = $form->get('assignedTo')->getData();
         }
 
-        // 2. Проверяем право на редактирование
-        $this->denyAccessUnlessGranted(
-            TicketVoter::EDIT,
-            $ticket
-        );
+        try {
+            if ($assignee !== null) {
 
-        // 3. Создаём форму
-        $form = $this->createForm(
-            TicketEditType::class,
-            $ticket
-        );
+                // Назначаем исполнителя через сервис
+                $data = new TicketAssignmentData();
+                $data->assignedTo = $assignee;
 
-        $form->handleRequest($request);
+                $ticketService->assign($ticket, $data);
 
-        // 4. Проверяем данные
-        if ($form->isSubmitted() && $form->isValid()) {
+            } else {
 
-            $ticket->setUpdatedAt(
-                new \DateTimeImmutable()
-            );
+                // Сохраняем обычное редактирование
+                $ticket->setUpdatedAt(
+                    new \DateTimeImmutable()
+                );
 
-            // 5. Сохраняем изменения
-            $entityManager->flush();
+                $entityManager->flush();
+            }
 
             $this->addFlash(
                 'success',
@@ -195,17 +225,23 @@ final class TicketController extends AbstractController
                 'find_tickets',
                 ['id' => $ticket->getId()]
             );
+
+        } catch (\DomainException $exception) {
+            $form->addError(
+                new FormError($exception->getMessage())
+            );
         }
-
-
-        return $this->render(
-            'ticket/edit.html.twig',
-            [
-                'form' => $form->createView(),
-                'ticket' => $ticket,
-            ]
-        );
     }
+
+    // 6. Отображаем форму
+    return $this->render(
+        'ticket/edit.html.twig',
+        [
+            'form' => $form->createView(),
+            'ticket' => $ticket,
+        ]
+    );
+}
     #[Route(
         '/tickets/{id}/status',
         name: 'app_tickets_status',
@@ -285,6 +321,7 @@ final class TicketController extends AbstractController
         TicketRepository $ticketRepository,
         EntityManagerInterface $entityManager
     ): Response {
+        
         // Находим заявку
         $ticket = $ticketRepository->find($id);
 
@@ -293,6 +330,10 @@ final class TicketController extends AbstractController
                 'Заявка не найдена'
             );
         }
+        $this->denyAccessUnlessGranted(
+            TicketVoter::ASSIGN,
+            $ticket
+        );
 
         // Проверяем права через TicketVoter
         $this->denyAccessUnlessGranted(
@@ -362,5 +403,6 @@ final class TicketController extends AbstractController
         return $this->render('ticket/new.html.twig', [
             'form' => $form->createView(),
         ]);
+
     }
 }

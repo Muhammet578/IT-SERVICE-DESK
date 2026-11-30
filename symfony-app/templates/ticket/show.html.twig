@@ -19,6 +19,14 @@
         {% set statusClass = 'isd-ticket-status-closed' %}
     {% endif %}
 
+    {# Определяем цвет приоритета #}
+    {% set priorityClass = {
+        1: 'isd-priority-low',
+        2: 'isd-priority-medium',
+        3: 'isd-priority-high',
+        4: 'isd-priority-critical'
+    }[ticketEntity.priority.level] ?? '' %}
+
     <div class="isd-tickets isd-ticket-detail">
 
         {# Заголовок страницы #}
@@ -145,7 +153,90 @@
 
                     </div>
 
-                    {# Статус #}
+                    {# Автор заявки #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Автор заявки
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+                            {{ ticketEntity.createdBy.name }}
+                        </dd>
+
+                    </div>
+
+                    {# Исполнитель #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Исполнитель
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+
+                            {% if ticketEntity.assignedTo %}
+
+                                {{ ticketEntity.assignedTo.name }}
+
+                                {% if not ticketEntity.assignedTo.isActive %}
+
+                                    <span class="badge bg-secondary">
+                                        Неактивен
+                                    </span>
+
+                                {% endif %}
+
+                            {% else %}
+
+                                <span class="isd-tickets-description">
+                                    Не назначен
+                                </span>
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+                    {# Категория #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Категория
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+                            {{ ticketEntity.category.name }}
+                        </dd>
+
+                    </div>
+
+                    {# Приоритет #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Приоритет
+                        </dt>
+
+                        <dd class="mb-0">
+
+                            <span class="isd-ticket-status {{ priorityClass }}">
+
+                                <span
+                                    class="isd-ticket-status-dot"
+                                    aria-hidden="true"
+                                ></span>
+
+                                {{ ticketEntity.priority.name }}
+
+                            </span>
+
+                        </dd>
+
+                    </div>
+
+                    {# Текущий статус #}
                     <div class="isd-ticket-detail-field">
 
                         <dt class="isd-ticket-detail-label">
@@ -169,9 +260,35 @@
 
                     </div>
 
+                    {# Дата создания #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Дата создания
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+                            {{ ticketEntity.createdAt|date('d.m.Y H:i') }}
+                        </dd>
+
+                    </div>
+
+                    {# Последнее обновление #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Последнее обновление
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+                            {{ ticketEntity.updatedAt|date('d.m.Y H:i') }}
+                        </dd>
+
+                    </div>
+
                 </dl>
 
-                {# Описание, если контроллер передаёт это поле #}
+                {# Описание проблемы #}
                 {% if ticket.description is defined and ticket.description is not empty %}
 
                     <div class="isd-ticket-detail-description mt-4">
@@ -209,7 +326,9 @@
                             href="{{ path('app_tickets_edit', {id: ticket.id}) }}"
                             class="btn isd-tickets-primary"
                         >
+
                             ✏️ Редактировать
+
                         </a>
 
                     {% endif %}
@@ -221,7 +340,9 @@
                             href="{{ path('app_tickets_status', {id: ticket.id}) }}"
                             class="btn isd-ticket-detail-status-button"
                         >
+
                             Изменить статус →
+
                         </a>
 
                     {% endif %}

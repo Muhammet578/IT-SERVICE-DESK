@@ -25,11 +25,19 @@ final class UserRepository extends ServiceEntityRepository
      *
      * @return User[]
      */
-    public function findActiveUsers(): array
+    public function findActiveUsers(string|array|null $roles = null): array
     {
-        return $this->createQueryBuilder('u')
+        $qb = $this->createQueryBuilder('u')
             ->where('u.isActive = :active')
-            ->setParameter('active', true)
+            ->setParameter('active', true);
+
+        if ($roles !== null) {
+            $qb->innerJoin('u.role', 'r')
+                ->andWhere('r.name IN (:roles)')
+                ->setParameter('roles', (array) $roles);
+        }
+
+        return $qb
             ->orderBy('u.name', 'ASC')
             ->getQuery()
             ->getResult();

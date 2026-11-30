@@ -98,7 +98,30 @@
                             }) }}
 
                         </div>
+                        {% if form.assignedTo is defined %}
 
+                            <div class="isd-register-field mb-4">
+
+                                <div class="isd-tickets-description small mb-3">
+                                    Текущий исполнитель:
+                                    <strong>{{ ticket.assignedTo ? ticket.assignedTo.name : 'Не назначен' }}</strong>
+                                </div>
+                                {{ form_row(form.assignedTo, {
+                                            label: 'Назначить исполнителя',
+                                            attr: {
+                                            class: 'form-select isd-register-input'
+                                            }
+                                            }) 
+                                        }}
+
+                                <div class="isd-tickets-description small mt-2">
+                                    Выберите сотрудника, ответственного
+                                    за выполнение заявки.
+                                </div>
+
+                            </div>
+
+                        {% endif %}
                         <div class="isd-register-note mb-4">
                             <span aria-hidden="true">ℹ️</span>
 

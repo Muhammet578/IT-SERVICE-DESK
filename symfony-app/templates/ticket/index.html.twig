@@ -204,6 +204,7 @@
                             <th scope="col">Описание</th>
                             <th scope="col">Статус</th>
                             <th scope="col">Приоритет</th>
+                            <th scope="col">Исполнитель</th>
                             <th scope="col" class="text-end pe-4">
                                 Действия
                             </th>
@@ -295,6 +296,25 @@
 
                                         {{ ticket.priority.name }}
                                     </span>
+                                </td>
+                                
+                                {#Исполнитель#}
+                                <td>
+                                    {% if ticket.assignedTo %}
+                                        <span class="fw-semibold">
+                                            {{ ticket.assignedTo.name }}
+                                        </span>
+
+                                        {% if not ticket.assignedTo.isActive %}
+                                            <span class="badge bg-secondary">
+                                                Неактивен
+                                            </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="isd-tickets-description">
+                                            Не назначен
+                                        </span>
+                                    {% endif %}
                                 </td>      
 
                                 {# Действия #}
