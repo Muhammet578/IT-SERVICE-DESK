@@ -376,3 +376,16 @@ git diff --cached --stat
 git commit -m "docs: update README for lab 06 and project security"
 git push origin lab-06
 Проверяйте список файлов перед коммитом и не добавляйте локальные .env.local и .env.test.local в Git.
+
+### Лабораторная работа №7 — Services и Dependency Injection
+
+- Создание заявок через DTO и Symfony Forms.
+- TicketService и CommentService.
+- Dependency Injection и autowiring.
+- Назначение исполнителей.
+- Расширение TicketVoter.
+- AJAX-чат внутри заявок.
+- JavaScript Fetch API и Polling.
+- Расширение пользовательского интерфейса.
+
+[Документация лабораторной №7](docs/ai/lab-07.md)
