@@ -6,7 +6,9 @@ use App\Entity\Status;
 use App\Entity\User;
 use App\Form\TicketStatusType;
 use App\Form\TicketEditType;
+use App\Form\TicketCreateType;
 use App\Service\TicketCatalog;
+use App\Service\TicketService;
 use App\Security\Voter\TicketVoter;
 use App\Repository\TicketRepository;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\DTO\TicketCreateData;
 
 
 
@@ -317,5 +320,47 @@ final class TicketController extends AbstractController
         );
 
         return $this->redirectToRoute('app_tickets');
+    }
+    #[Route('/tickets/new', name: 'app_tickets_new', methods: ['GET', 'POST'])]
+    public function new(
+        Request $request,
+        TicketService $ticketService
+    ): Response {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        $user = $this->getUser();
+
+        if (!$user instanceof User || !$user->isActive()) {
+            throw $this->createAccessDeniedException(
+                'Доступ запрещён'
+            );
+        }
+
+        $data = new TicketCreateData();
+
+        $form = $this->createForm(
+            TicketCreateType::class,
+            $data
+        );
+
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $ticket = $ticketService->create($data, $user);
+
+            $this->addFlash(
+                'success',
+                'Заявка успешно создана!'
+            );
+
+            return $this->redirectToRoute(
+                'find_tickets',
+                ['id' => $ticket->getId()]
+            );
+        }
+
+        return $this->render('ticket/new.html.twig', [
+            'form' => $form->createView(),
+        ]);
     }
 }

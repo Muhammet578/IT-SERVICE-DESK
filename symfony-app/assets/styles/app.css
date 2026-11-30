@@ -2181,3 +2181,32 @@ html[data-theme="vice-city"] .isd-home-hero::before {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Приоритеты заявок */
+
+.isd-priority-low {
+    color: #16a34a;
+    background: rgba(22, 163, 74, 0.12);
+}
+
+.isd-priority-medium {
+    color: #3b82f6;
+    background: rgba(59, 130, 246, 0.12);
+}
+
+.isd-priority-high {
+    color: #d97706;
+    background: rgba(217, 119, 6, 0.12);
+}
+
+.isd-priority-critical {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.isd-priority-low .isd-ticket-status-dot,
+.isd-priority-medium .isd-ticket-status-dot,
+.isd-priority-high .isd-ticket-status-dot,
+.isd-priority-critical .isd-ticket-status-dot {
+    background-color: currentColor;
+}

@@ -1,0 +1,225 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    Создание заявки | IT Service Desk
+{% endblock %}
+
+{% block body %}
+
+    <div class="isd-tickets isd-register isd-ticket-create">
+
+        {# Заголовок страницы #}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="isd-tickets-kicker">
+                    ТЕХНИЧЕСКАЯ ПОДДЕРЖКА
+                </span>
+
+                <h1 class="h2 fw-bold mt-2 mb-2">
+                    Создание заявки
+                </h1>
+
+                <p class="isd-tickets-description mb-0">
+                    Регистрация нового обращения
+                    в службу технической поддержки.
+                </p>
+            </div>
+
+            <a
+                href="{{ path('app_tickets') }}"
+                class="btn isd-tickets-secondary"
+            >
+                ← Назад к заявкам
+            </a>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+
+            {# Левая информационная панель #}
+            <div class="col-lg-5">
+
+                <section class="isd-register-hero rounded-4 h-100">
+
+                    <div
+                        class="isd-register-hero-icon"
+                        aria-hidden="true"
+                    >
+                        📝
+                    </div>
+
+                    <span class="isd-register-hero-label">
+                        IT SERVICE DESK
+                    </span>
+
+                    <h2 class="h3 fw-bold mt-3 mb-3">
+                        Техническая
+                        <span class="isd-register-highlight">
+                            поддержка.
+                        </span>
+                    </h2>
+
+                    <p class="isd-register-hero-description">
+                        Столкнулись с технической проблемой?
+                        Создайте обращение, чтобы специалисты
+                        смогли приступить к её решению.
+                    </p>
+
+                    <div class="isd-register-hero-divider"></div>
+
+                    <div class="isd-register-info-item">
+                        <span aria-hidden="true">✓</span>
+                        Регистрация нового обращения
+                    </div>
+
+                    <div class="isd-register-info-item">
+                        <span aria-hidden="true">✓</span>
+                        Отслеживание статуса заявки
+                    </div>
+
+                    <div class="isd-register-info-item">
+                        <span aria-hidden="true">✓</span>
+                        Решение технической проблемы
+                    </div>
+
+                </section>
+
+            </div>
+
+            {# Правая часть — форма создания заявки #}
+            <div class="col-lg-7">
+
+                <section class="card isd-register-card h-100">
+
+                    <div class="card-header p-4">
+
+                        <span class="isd-register-form-label">
+                            НОВОЕ ОБРАЩЕНИЕ
+                        </span>
+
+                        <h2 class="h4 fw-bold mt-2 mb-2">
+                            Информация о заявке
+                        </h2>
+
+                        <p class="isd-tickets-description small mb-0">
+                            Заполните все обязательные поля.
+                        </p>
+
+                    </div>
+
+                    <div class="card-body p-4 p-md-5">
+
+                        {{ form_start(form, {
+                            attr: {
+                                class: 'isd-register-form'
+                            }
+                        }) }}
+
+                        {{ form_errors(form) }}
+
+                        {# Название заявки #}
+                        <div class="isd-register-field mb-4">
+
+                            {{ form_row(form.title, {
+                                label_attr: {
+                                    class: 'form-label fw-semibold'
+                                },
+                                attr: {
+                                    class: 'form-control isd-register-input'
+                                }
+                            }) }}
+
+                        </div>
+
+                        {# Описание проблемы #}
+                        <div class="isd-register-field mb-4">
+
+                            {{ form_row(form.description, {
+                                label_attr: {
+                                    class: 'form-label fw-semibold'
+                                },
+                                attr: {
+                                    class: 'form-control isd-register-input',
+                                    rows: 5
+                                }
+                            }) }}
+
+                        </div>
+
+                        <div class="row g-3 mb-4">
+
+                            {# Категория #}
+                            <div class="col-md-6 isd-register-field">
+
+                                {{ form_row(form.category, {
+                                    label_attr: {
+                                        class: 'form-label fw-semibold'
+                                    },
+                                    attr: {
+                                        class: 'form-select isd-register-input'
+                                    }
+                                }) }}
+
+                            </div>
+
+                            {# Приоритет #}
+                            <div class="col-md-6 isd-register-field">
+
+                                {{ form_row(form.priority, {
+                                    label_attr: {
+                                        class: 'form-label fw-semibold'
+                                    },
+                                    attr: {
+                                        class: 'form-select isd-register-input'
+                                    }
+                                }) }}
+
+                            </div>
+
+                        </div>
+
+                        {# Информационная подсказка #}
+                        <div class="isd-register-note mb-4">
+
+                            <span aria-hidden="true">ℹ️</span>
+
+                            <span>
+                                После создания заявке автоматически
+                                присваивается статус «Новая».
+                                Автор обращения определяется системой,
+                                исполнитель назначается позднее.
+                            </span>
+
+                        </div>
+
+                        {# Кнопки управления #}
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <button
+                                type="submit"
+                                class="btn isd-register-submit"
+                            >
+                                ✓ Создать заявку
+                            </button>
+
+                            <a
+                                href="{{ path('app_tickets') }}"
+                                class="btn isd-register-back"
+                            >
+                                Отмена
+                            </a>
+
+                        </div>
+
+                        {{ form_end(form) }}
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </div>
+
+{% endblock %}
