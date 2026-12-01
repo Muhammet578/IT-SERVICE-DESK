@@ -255,13 +255,19 @@ final class TicketController extends AbstractController
         requirements: ['id' => '[1-9]\d*'],
         methods: ['GET', 'POST']
     )]
+    #[Route(
+        '/tickets/{id}/status',
+        name: 'app_tickets_status',
+        requirements: ['id' => '[1-9]\d*'],
+        methods: ['GET', 'POST']
+    )]
     public function changeStatus(
         int $id,
         Request $request,
         TicketRepository $ticketRepository,
-        EntityManagerInterface $entityManager
+        TicketService $ticketService
     ): Response {
-        // 1. Находим заявку
+        // Получаем заявку
         $ticket = $ticketRepository->find($id);
 
         if ($ticket === null) {
@@ -270,50 +276,58 @@ final class TicketController extends AbstractController
             );
         }
 
-        // 2. Проверяем право изменения статуса
+        // Проверяем права пользователя
         $this->denyAccessUnlessGranted(
             TicketVoter::CHANGE_STATUS,
             $ticket
         );
 
-        // 3. Создаём форму
         $form = $this->createForm(
             TicketStatusType::class,
             $ticket
         );
 
+        // Устанавливаем текущий статус в форме
+        $form->get('status')->setData($ticket->getStatus());
+
         $form->handleRequest($request);
 
-        // 4. Проверяем отправку и корректность данных
         if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $newStatus = $form->get('status')->getData();
 
-            $ticket->setUpdatedAt(
-                new \DateTimeImmutable()
-            );
+                if (!$newStatus instanceof Status) {
+                    throw new \DomainException(
+                        'Выберите статус заявки'
+                    );
+                }
 
-            // 5. Сохраняем новый статус
-            $entityManager->flush();
+                // Передаём изменение статуса в сервис
+                $ticketService->changeStatus(
+                    $ticket,
+                    $newStatus
+                );
 
-            $this->addFlash(
-                'success',
-                'Статус заявки успешно изменён!'
-            );
+                $this->addFlash(
+                    'success',
+                    'Статус заявки успешно изменён!'
+                );
 
-            // 6. Возвращаемся к заявке
-            return $this->redirectToRoute(
-                'find_tickets',
-                ['id' => $ticket->getId()]
-            );
+                return $this->redirectToRoute(
+                    'find_tickets',
+                    ['id' => $ticket->getId()]
+                );
+            } catch (\DomainException $exception) {
+                $form->get('status')->addError(
+                    new FormError($exception->getMessage())
+                );
+            }
         }
 
-        // 7. Отображаем форму
-        return $this->render(
-            'ticket/status.html.twig',
-            [
-                'form' => $form->createView(),
-                'ticket' => $ticket,
-            ]
-        );
+        return $this->render('ticket/status.html.twig', [
+            'form' => $form->createView(),
+            'ticket' => $ticket,
+        ]);
     }
 
     #[Route(

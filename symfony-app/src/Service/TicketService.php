@@ -12,6 +12,7 @@ use App\Repository\StatusRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use App\DTO\TicketAssignmentData;
+use App\Entity\Status;
 
 final class TicketService {
     public function __construct(
@@ -82,6 +83,45 @@ final class TicketService {
 
         $ticket->setAssignedTo($assignee);
         $ticket->setUpdatedAt(new \DateTimeImmutable());
+        $this->entityManager->flush();
+    }
+    public function changeStatus(
+        Ticket $ticket,
+        Status $newStatus
+    ): void {
+        $currentStatus = $ticket->getStatus()->getName();
+        $targetStatus = $newStatus->getName();
+
+        // Если статус не изменился, обновление не требуется
+        if ($currentStatus === $targetStatus) {
+            return;
+        }
+
+        // Разрешённые переходы между статусами
+        $allowedTransitions = [
+            'Новая' => ['В работе'],
+            'В работе' => ['Решена'],
+            'Решена' => ['Закрыта'],
+            'Закрыта' => [],
+        ];
+
+        $allowed = $allowedTransitions[$currentStatus] ?? [];
+
+        // Проверяем допустимость перехода
+        if (!in_array($targetStatus, $allowed, true)) {
+            throw new \DomainException(
+                sprintf(
+                    'Нельзя изменить статус с "%s" на "%s".',
+                    $currentStatus,
+                    $targetStatus
+                )
+            );
+        }
+
+        // Обновляем статус и дату изменения заявки
+        $ticket->setStatus($newStatus);
+        $ticket->setUpdatedAt(new \DateTimeImmutable());
+
         $this->entityManager->flush();
     }
 }

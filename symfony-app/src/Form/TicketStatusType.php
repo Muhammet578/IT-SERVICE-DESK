@@ -27,6 +27,20 @@ final class TicketStatusType extends AbstractType
                 'class' => 'form-select',
             ],
         ]);
+        $builder->add('status', EntityType::class, [
+            'class' => Status::class,
+            'choice_label' => 'name',
+            'label' => 'Статус заявки',
+            'placeholder' => 'Выберите статус',
+            'required' => true,
+
+            // Запрещаем форме напрямую изменять сущность Ticket
+            'mapped' => false,
+
+            'attr' => [
+                'class' => 'form-select',
+            ],
+        ]);
     }
 
     public function configureOptions(

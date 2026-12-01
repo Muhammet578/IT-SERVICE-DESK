@@ -6,7 +6,7 @@ namespace App\DTO\Api;
 
 use Symfony\Component\Validator\Constraints as Assert;
 
-final class ListQuery
+class ListQuery
 {
     #[Assert\Range(min: 1, max: 1000000)]
     public int $page = 1;

@@ -6,11 +6,13 @@ namespace App\Entity;
 
 use App\Repository\StatusRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: StatusRepository::class)]
 #[ORM\Table(name: 'statuses')]
 class Status
 {
+    #[Groups(['ticket:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -19,6 +21,7 @@ class Status
     )]
     private ?int $id = null;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(length: 100, unique: true)]
     private string $name;
 

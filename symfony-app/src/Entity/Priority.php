@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'priorities')]
 class Priority
 {
+    #[Groups(['ticket:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -18,9 +20,11 @@ class Priority
     )]
     private ?int $id = null;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(length: 100, unique: true)]
     private string $name;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(type: 'smallint', unique: true)]
     private int $level;
 

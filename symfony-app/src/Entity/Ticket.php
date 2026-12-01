@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 use App\Repository\TicketRepository;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 use Doctrine\ORM\Mapping as ORM;
 
@@ -16,6 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_tickets_status', columns: ['status_id'])]
 class Ticket
 {
+    #[Groups(['ticket:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -24,13 +26,16 @@ class Ticket
     )]
     private ?int $id = null;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(length: 255)]
     private string $title;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(type: 'text')]
     private string $description;
 
     // Автор заявки
+    #[Groups(['ticket:read'])]
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(
         name: 'created_by',
@@ -40,6 +45,7 @@ class Ticket
     private User $createdBy;
 
     // Исполнитель заявки
+    #[Groups(['ticket:read'])]
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(
         name: 'assigned_to',
@@ -50,6 +56,7 @@ class Ticket
     private ?User $assignedTo = null;
 
     // Категория
+    #[Groups(['ticket:read'])]
     #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(
         name: 'category_id',
@@ -59,6 +66,7 @@ class Ticket
     private Category $category;
 
     // Приоритет
+    #[Groups(['ticket:read'])]
     #[ORM\ManyToOne(targetEntity: Priority::class)]
     #[ORM\JoinColumn(
         name: 'priority_id',
@@ -68,6 +76,7 @@ class Ticket
     private Priority $priority;
 
     // Статус
+    #[Groups(['ticket:read'])]
     #[ORM\ManyToOne(targetEntity: Status::class)]
     #[ORM\JoinColumn(
         name: 'status_id',
@@ -77,12 +86,14 @@ class Ticket
     private Status $status;
 
     // Даты
+    #[Groups(['ticket:read'])]
     #[ORM\Column(
         name: 'created_at',
         type: 'datetime_immutable'
     )]
     private \DateTimeImmutable $createdAt;
 
+    #[Groups(['ticket:read'])]
     #[ORM\Column(
         name: 'updated_at',
         type: 'datetime_immutable'

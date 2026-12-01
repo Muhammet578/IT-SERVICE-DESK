@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\CommentRepository;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 use Doctrine\ORM\Mapping as ORM;
 

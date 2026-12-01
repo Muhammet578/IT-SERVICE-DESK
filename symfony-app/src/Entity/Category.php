@@ -11,7 +11,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Table(name: 'categories')]
 class Category
 {
-    #[Groups(['category:read'])]
+    #[Groups(['category:read', 'ticket:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -21,7 +21,7 @@ class Category
     
     private ?int $id = null;
 
-    #[Groups(['category:read'])]
+    #[Groups(['category:read', 'ticket:read'])]
     #[ORM\Column(length: 150, unique: true)]
     private string $name;
 
