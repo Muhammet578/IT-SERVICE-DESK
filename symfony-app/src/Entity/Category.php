@@ -5,22 +5,27 @@ declare(strict_types=1);
 namespace App\Entity;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\Table(name: 'categories')]
 class Category
 {
+    #[Groups(['category:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
         type: 'integer',
         options: ['unsigned' => true]
     )]
+    
     private ?int $id = null;
 
+    #[Groups(['category:read'])]
     #[ORM\Column(length: 150, unique: true)]
     private string $name;
 
+    #[Groups(['category:read'])]
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $description = null;
 
