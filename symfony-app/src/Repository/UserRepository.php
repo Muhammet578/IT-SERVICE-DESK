@@ -82,10 +82,15 @@ final class UserRepository extends ServiceEntityRepository
         $limit = max(1, $limit);
 
         // Разрешаем сортировку только по этим полям
+        $direction = str_starts_with($sort, '-') ? 'DESC' : 'ASC';
+
+        $sort = ltrim($sort, '-');
+
         $allowedSort = ['id', 'name', 'email'];
 
         if (!in_array($sort, $allowedSort, true)) {
             $sort = 'id';
+            $direction = 'ASC';
         }
 
         $qb = $this->createQueryBuilder('u');
@@ -98,7 +103,7 @@ final class UserRepository extends ServiceEntityRepository
         }
 
         // Сортировка
-        $qb->orderBy('u.' . $sort, 'ASC');
+        $qb->orderBy('u.' . $sort, $direction);
 
         if ($sort !== 'id') {
             $qb->addOrderBy('u.id', 'ASC');

@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Repository\UserRepository;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 use Doctrine\ORM\Mapping as ORM;
 
@@ -14,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'users')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    #[Groups(['user:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -22,9 +24,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     )]
     private ?int $id = null;
 
+    #[Groups(['user:read'])]
     #[ORM\Column(length: 150)]
     private string $name;
 
+    #[Groups(['user:read'])]
     #[ORM\Column(length: 255, unique: true)]
     private string $email;
 
@@ -38,6 +42,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     )]
     private bool $isActive = true;
 
+    #[Groups(['user:read'])]
     #[ORM\Column(
         name: 'created_at',
         type: 'datetime_immutable'
@@ -50,6 +55,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     )]
     private \DateTimeImmutable $updatedAt;
 
+    #[Groups(['user:read'])]
     #[ORM\ManyToOne(targetEntity: Role::class)]
     #[ORM\JoinColumn(
         name: 'role_id',
@@ -117,7 +123,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         // Открытый пароль в сущности не хранится.
     }
 
-    
+    #[Groups(['user:read'])]
     public function isActive(): bool
     {
         return $this->isActive;
