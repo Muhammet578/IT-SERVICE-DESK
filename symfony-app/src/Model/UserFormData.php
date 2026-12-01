@@ -13,7 +13,7 @@ final class UserFormData
     public ?string $name = '';
 
     #[Assert\NotBlank(message: 'Введите пароль ')]
-    #[Assert\Length(min: 8, max: 255)]
+    #[Assert\Length(min: 8, max: 255, minMessage: 'Пароль должен содержать не менее {{ limit }} символов')]
     public ?string $plainPassword = '';
 
     #[Assert\NotBlank(message: 'Введите email')]

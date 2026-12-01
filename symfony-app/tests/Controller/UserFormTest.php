@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\AuthenticatedWebTestCase;
 
-final class UserFormTest extends WebTestCase
+final class UserFormTest extends AuthenticatedWebTestCase
 {
     public function testCreateFormOpens(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/users/new');
 
@@ -22,7 +22,7 @@ final class UserFormTest extends WebTestCase
 
     public function testFormHasCsrfToken(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/users/new');
 
@@ -32,7 +32,7 @@ final class UserFormTest extends WebTestCase
 
     public function testInvalidUserData(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $crawler = $client->request('GET', '/users/new');
 
@@ -42,26 +42,35 @@ final class UserFormTest extends WebTestCase
             'user[plainPassword]' => '123',
         ]);
 
-        $client->submit($form);
+        $crawler = $client->submit($form);
 
         self::assertResponseStatusCodeSame(200);
 
-        self::assertSelectorExists(
-            'input[name="user[name]"][aria-invalid="true"]'
+        $fields = $crawler->filter(
+            'form.isd-register-form .isd-register-field'
         );
 
-        self::assertSelectorExists(
-            'input[name="user[email]"][aria-invalid="true"]'
+        self::assertCount(3, $fields);
+
+        self::assertStringContainsString(
+            'Введите имя пользователя',
+            $fields->eq(0)->text()
         );
 
-        self::assertSelectorExists(
-            'input[name="user[plainPassword]"][aria-invalid="true"]'
+        self::assertStringContainsString(
+            'Некорректный адрес электронной почты',
+            $fields->eq(1)->text()
+        );
+
+        self::assertStringContainsString(
+            'Пароль должен содержать не менее 8 символов',
+            $fields->eq(2)->text()
         );
     }
 
     public function testInvalidCsrfToken(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $crawler = $client->request('GET', '/users/new');
 
@@ -75,12 +84,16 @@ final class UserFormTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseStatusCodeSame(200);
-        self::assertSelectorTextContains('form', 'CSRF');
+
+        self::assertSelectorTextContains(
+            'form.isd-register-form',
+            'CSRF'
+        );
     }
 
     public function testSearchEscapesXss(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $payload = '<script>alert("xss")</script>';
 
@@ -103,7 +116,7 @@ final class UserFormTest extends WebTestCase
 
     public function testInvalidSortDoesNotCauseSqlError(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request(
             'GET',

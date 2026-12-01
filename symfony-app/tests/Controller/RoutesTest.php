@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use App\Tests\AuthenticatedWebTestCase;
 
-final class RoutesTest extends WebTestCase
+final class RoutesTest extends AuthenticatedWebTestCase
 {
     public function testPagesReturn200(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $routes = [
             '/',
@@ -34,7 +34,7 @@ final class RoutesTest extends WebTestCase
 
     public function testHealthReturnsJson(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/health');
 
@@ -52,7 +52,7 @@ final class RoutesTest extends WebTestCase
 
     public function testRequestInfo(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/request-info?name=Alex&page=2');
 
@@ -74,7 +74,7 @@ final class RoutesTest extends WebTestCase
 
     public function testUnknownPageReturns404(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/unknown-url');
 
@@ -83,7 +83,7 @@ final class RoutesTest extends WebTestCase
 
     public function testUnknownUserReturns404(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/users/999999/edit');
 
@@ -92,7 +92,7 @@ final class RoutesTest extends WebTestCase
 
     public function testInvalidUserIdReturns404(): void
     {
-        $client = static::createClient();
+        $client = $this->createAdminClient();
 
         $client->request('GET', '/users/abc/edit');
 
