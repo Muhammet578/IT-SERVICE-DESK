@@ -389,3 +389,72 @@ git push origin lab-06
 - Расширение пользовательского интерфейса.
 
 [Документация лабораторной №7](docs/ai/lab-07.md)
+
+
+Лабораторная работа №8 — REST API, FOSRestBundle, Serializer и OpenAPI
+В Symfony-версии IT-SERVICE-DESK реализован REST API для категорий, пользователей и заявок. Существующий веб-интерфейс на Twig сохранён. API использует общие репозитории и сервисы приложения, поэтому правила работы с данными не дублируются в HTTP-контроллерах.
+
+Реализованный функционал
+- FOSRestBundle: JSON-ответы через view() и handleView(), настройка формата для маршрутов /api.
+- Symfony Serializer: группы category:read, user:read, ticket:read; исключение паролей и других закрытых полей из ответов.
+- DTO, Symfony Validator, MapQueryString и MapRequestPayload для обработки входных данных.
+- Пагинация (page, limit), поиск (search), сортировка (sort), фильтрация заявок по ID статуса (status). Лимит — от 1 до 100, по умолчанию 20.
+- Сессионная аутентификация, проверка ролей, TicketVoter, CSRF-токены для POST и PATCH.
+- Повторное использование UserCatalog и TicketService, хеширование паролей, проверка допустимых переходов статуса заявки.
+- Единый формат ошибок application/problem+json через ApiExceptionSubscriber без stack trace в ответе.
+- NelmioApiDocBundle, OpenAPI и Swagger UI: документация 10 основных маршрутов и одного вспомогательного маршрута безопасности.
+REST API
+Метод	Маршрут	Назначение	Успешный код
+GET	/api/categories	Список категорий	200
+GET	/api/categories/{id}	Категория по ID	200
+GET	/api/users	Список пользователей	200
+GET	/api/users/{id}	Пользователь по ID	200
+POST	/api/users	Создание пользователя	201
+PATCH	/api/users/{id}	Изменение имени и/или email	204
+GET	/api/tickets	Список доступных заявок	200
+GET	/api/tickets/{id}	Заявка по ID	200
+POST	/api/tickets	Создание заявки	201
+PATCH	/api/tickets/{id}/status	Изменение статуса	204
+GET	/api/csrf-token	Получение CSRF-токена	200
+
+
+Пример запроса списка: GET /api/tickets?page=1&limit=5&status=1&sort=-createdAt.
+
+Формат списков:
+{
+  "data": [],
+  "meta": {"page": 1, "limit": 20, "total": 0}
+}
+Безопасность и бизнес-правила
+- USER видит свои заявки; TECHNICIAN — свои и назначенные ему; MANAGER и ADMIN — все заявки.
+- Изменять статус могут менеджер, администратор и назначенный специалист. Допустимая последовательность: Новая → В работе → Решена → Закрыта. Запрещённый переход возвращает 409.
+- Просмотр и редактирование пользователей доступны администратору; создание — менеджеру и администратору. Новая учётная запись получает роль user.
+- Для изменяющих запросов требуется заголовок X-CSRF-TOKEN. Вход выполняется через обычную форму /login.
+Запуск и документация
+Из корня репозитория:
+cd symfony-app
+composer install
+php -S localhost:8000 -t public
+Перед запуском необходимо настроить локальное подключение к MariaDB и иметь актуальную схему БД. Секреты не добавляются в Git.
+
+После входа в приложение:
+- Swagger UI: http://localhost:8000/api/doc
+- OpenAPI JSON: http://localhost:8000/api/doc.json
+- Для POST/PATCH в Swagger получить токен через /api/csrf-token и указать его в Authorize (csrfToken); сессионную cookie передаёт браузер при запросах к тому же приложению.
+Тестирование
+Используется отдельная БД it_service_desk_test. Перед тестами с записью данных необходимо убедиться, что окружение test подключено именно к ней.
+php bin/console lint:container
+php bin/console doctrine:schema:validate
+php bin/console debug:router
+php bin/console debug:config fos_rest
+php bin/console debug:config nelmio_api_doc
+php bin/console nelmio:apidoc:dump --format=json
+php bin/phpunit
+composer audit
+Добавлено 43 функциональных API-теста: 11 для категорий, 15 для пользователей, 17 для заявок. Вместе с 12 предыдущими тестами набор содержит 55 тестов. Успешное прохождение итоговых проверок подтверждено разработчиком; точное число assertions следует смотреть в выводе PHPUnit.
+
+Проверены негативные сценарии: некорректный JSON, неизвестные поля, неподдерживаемый Content-Type, неверные параметры пагинации, дублирование email, недостаточные права, отсутствие CSRF и недопустимые переходы статусов.
+
+Подробный отчёт и AI Log: [lab-08.md](docs/ai/lab-08.md).
+
+Работа ведётся в ветке lab-08. Итоговый тег lab-08-final создаётся после фиксации документации и окончательной проверки.
