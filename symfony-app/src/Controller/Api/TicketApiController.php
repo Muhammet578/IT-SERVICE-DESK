@@ -5,32 +5,164 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\DTO\Api\TicketListQuery;
+use App\DTO\Api\CreateTicketRequest;
+use App\DTO\Api\UpdateTicketStatusRequest;
+use App\DTO\TicketCreateData;
+use App\Entity\Ticket;
 use App\Entity\User;
+use App\Entity\Priority;
+use App\Repository\CategoryRepository;
 use App\Repository\StatusRepository;
 use App\Repository\TicketRepository;
 use App\Security\Voter\TicketVoter;
+use App\Service\TicketService;
+use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
+use Nelmio\ApiDocBundle\Attribute\Model;
+use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use App\DTO\Api\CreateTicketRequest;
-use App\DTO\TicketCreateData;
-use App\Entity\Priority;
-use App\Repository\CategoryRepository;
-use App\Service\TicketService;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
-use App\DTO\Api\UpdateTicketStatusRequest;
-use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
+#[OA\Tag(name: 'Tickets')]
 #[Route('/api/tickets', name: 'api_tickets_')]
 #[IsGranted('ROLE_USER')]
 final class TicketApiController extends AbstractFOSRestController
 {
+    // Получение списка доступных пользователю заявок
     #[Route('', name: 'index', methods: ['GET'])]
+
+    #[OA\Get(
+        summary: 'Получение списка заявок',
+        description: 'Возвращает заявки с учётом прав пользователя, пагинации, поиска и фильтрации.'
+    )]
+
+    #[OA\Parameter(
+        name: 'page',
+        description: 'Номер страницы',
+        in: 'query',
+        schema: new OA\Schema(
+            type: 'integer',
+            default: 1,
+            maximum: 1000000,
+            minimum: 1
+        )
+    )]
+
+    #[OA\Parameter(
+        name: 'limit',
+        description: 'Количество заявок на странице',
+        in: 'query',
+        schema: new OA\Schema(
+            type: 'integer',
+            default: 20,
+            maximum: 100,
+            minimum: 1
+        )
+    )]
+
+    #[OA\Parameter(
+        name: 'search',
+        description: 'Поиск по названию и описанию заявки',
+        in: 'query',
+        schema: new OA\Schema(
+            type: 'string',
+            maxLength: 255
+        )
+    )]
+
+    #[OA\Parameter(
+        name: 'status',
+        description: 'Фильтрация по ID статуса',
+        in: 'query',
+        schema: new OA\Schema(
+            type: 'integer',
+            minimum: 1
+        ),
+        example: 2
+    )]
+
+    #[OA\Parameter(
+        name: 'sort',
+        description: 'Поле и направление сортировки',
+        in: 'query',
+        schema: new OA\Schema(
+            type: 'string',
+            default: 'id',
+            enum: [
+                'id',
+                '-id',
+                'title',
+                '-title',
+                'createdAt',
+                '-createdAt'
+            ]
+        )
+    )]
+
+    #[OA\Response(
+        response: 200,
+        description: 'Список заявок успешно получен',
+        content: new OA\JsonContent(
+            required: ['data', 'meta'],
+            properties: [
+                new OA\Property(
+                    property: 'data',
+                    type: 'array',
+                    items: new OA\Items(
+                        ref: new Model(
+                            type: Ticket::class,
+                            groups: ['ticket:read']
+                        )
+                    )
+                ),
+                new OA\Property(
+                    property: 'meta',
+                    ref: '#/components/schemas/PaginationMeta'
+                ),
+            ],
+            type: 'object'
+        )
+    )]
+
+    #[OA\Response(
+        response: 401,
+        description: 'Необходимо авторизоваться',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 403,
+        description: 'Доступ запрещён',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 422,
+        description: 'Некорректные параметры запроса',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
     public function index(
         TicketRepository $repository,
         StatusRepository $statusRepository,
@@ -62,7 +194,7 @@ final class TicketApiController extends AbstractFOSRestController
             }
         }
 
-        // Получаем только доступные пользователю заявки
+        // Получаем заявки с учётом прав доступа
         try {
             $result = $repository->paginateForViewer(
                 $user,
@@ -81,7 +213,7 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Формируем JSON с метаданными пагинации
+        // Формируем ответ с метаданными пагинации
         $view = $this->view([
             'data' => $result['tickets'],
             'meta' => [
@@ -96,17 +228,76 @@ final class TicketApiController extends AbstractFOSRestController
         return $this->handleView($view);
     }
 
+    // Получение отдельной заявки
     #[Route(
         '/{id}',
         name: 'show',
         requirements: ['id' => '\d+'],
         methods: ['GET']
     )]
+
+    #[OA\Get(
+        summary: 'Получение заявки по ID',
+        description: 'Возвращает заявку, если пользователь имеет право её просматривать.'
+    )]
+
+    #[OA\Parameter(
+        name: 'id',
+        description: 'Идентификатор заявки',
+        in: 'path',
+        required: true,
+        schema: new OA\Schema(type: 'integer'),
+        example: 52
+    )]
+
+    #[OA\Response(
+        response: 200,
+        description: 'Заявка успешно найдена',
+        content: new OA\JsonContent(
+            ref: new Model(
+                type: Ticket::class,
+                groups: ['ticket:read']
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 401,
+        description: 'Необходимо авторизоваться',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 403,
+        description: 'Нет права просмотра заявки',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 404,
+        description: 'Заявка не найдена',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
     public function show(
         int $id,
         TicketRepository $repository
     ): Response {
-        // Получаем заявку из базы
         $ticket = $repository->find($id);
 
         if ($ticket === null) {
@@ -115,7 +306,7 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Проверяем право просмотра конкретной заявки
+        // Защищаем заявку от несанкционированного просмотра
         $this->denyAccessUnlessGranted(
             TicketVoter::VIEW,
             $ticket
@@ -127,7 +318,116 @@ final class TicketApiController extends AbstractFOSRestController
 
         return $this->handleView($view);
     }
+
+    // Создание новой заявки
     #[Route('', name: 'create', methods: ['POST'])]
+
+    #[OA\Post(
+        summary: 'Создание заявки',
+        description: 'Создаёт заявку от имени текущего пользователя со статусом «Новая».',
+        security: [
+            ['sessionAuth' => [], 'csrfToken' => []]
+        ]
+    )]
+
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            ref: new Model(
+                type: CreateTicketRequest::class
+            ),
+            example: [
+                'title' => 'Проблема с интернетом',
+                'description' => 'Не работает подключение к сети',
+                'categoryId' => 1,
+                'priorityId' => 2
+            ]
+        )
+    )]
+
+    #[OA\Response(
+        response: 201,
+        description: 'Заявка успешно создана',
+        headers: [
+            new OA\Header(
+                header: 'Location',
+                description: 'Адрес созданной заявки',
+                schema: new OA\Schema(type: 'string')
+            )
+        ],
+        content: new OA\JsonContent(
+            required: ['id', 'message'],
+            properties: [
+                new OA\Property(
+                    property: 'id',
+                    type: 'integer',
+                    example: 53
+                ),
+                new OA\Property(
+                    property: 'message',
+                    type: 'string',
+                    example: 'Заявка успешно создана'
+                )
+            ],
+            type: 'object'
+        )
+    )]
+
+    #[OA\Response(
+        response: 400,
+        description: 'Некорректный JSON или лишние поля',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 401,
+        description: 'Необходимо авторизоваться',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 403,
+        description: 'Доступ запрещён или неверный CSRF-токен',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 415,
+        description: 'Неподдерживаемый формат запроса',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 422,
+        description: 'Ошибка валидации данных заявки',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
     public function create(
         Request $request,
         CategoryRepository $categoryRepository,
@@ -143,7 +443,7 @@ final class TicketApiController extends AbstractFOSRestController
         )]
         CreateTicketRequest $data
     ): Response {
-        // Проверяем CSRF-токен
+        // Проверяем CSRF-защиту
         if (!$this->isCsrfTokenValid(
             'api_write',
             $request->headers->get('X-CSRF-TOKEN', '')
@@ -163,7 +463,9 @@ final class TicketApiController extends AbstractFOSRestController
         }
 
         // Проверяем существование категории
-        $category = $categoryRepository->find($data->categoryId);
+        $category = $categoryRepository->find(
+            $data->categoryId
+        );
 
         if ($category === null) {
             throw new UnprocessableEntityHttpException(
@@ -182,7 +484,7 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Преобразуем API DTO во внутренний DTO приложения
+        // Преобразуем API DTO во внутреннюю модель
         $ticketData = new TicketCreateData();
 
         $ticketData->title = trim($data->title);
@@ -190,10 +492,12 @@ final class TicketApiController extends AbstractFOSRestController
         $ticketData->category = $category;
         $ticketData->priority = $priority;
 
-        // Создаём заявку через существующий сервис
-        $ticket = $ticketService->create($ticketData, $user);
+        // Создаём заявку через сервис
+        $ticket = $ticketService->create(
+            $ticketData,
+            $user
+        );
 
-        // Формируем ответ с ID созданной заявки
         $view = $this->view([
             'id' => $ticket->getId(),
             'message' => 'Заявка успешно создана',
@@ -208,12 +512,126 @@ final class TicketApiController extends AbstractFOSRestController
 
         return $this->handleView($view);
     }
+
+    // Изменение статуса заявки
     #[Route(
         '/{id}/status',
         name: 'update_status',
         requirements: ['id' => '\d+'],
         methods: ['PATCH']
     )]
+
+    #[OA\Patch(
+        summary: 'Изменение статуса заявки',
+        description: 'Проверяет права пользователя и допустимость перехода между статусами. Разрешённая последовательность: Новая, В работе, Решена, Закрыта.',
+        security: [
+            ['sessionAuth' => [], 'csrfToken' => []]
+        ]
+    )]
+
+    #[OA\Parameter(
+        name: 'id',
+        description: 'ID редактируемой заявки',
+        in: 'path',
+        required: true,
+        schema: new OA\Schema(type: 'integer'),
+        example: 52
+    )]
+
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            ref: new Model(
+                type: UpdateTicketStatusRequest::class
+            ),
+            example: [
+                'statusId' => 2
+            ]
+        )
+    )]
+
+    #[OA\Response(
+        response: 204,
+        description: 'Статус заявки успешно обновлён'
+    )]
+
+    #[OA\Response(
+        response: 400,
+        description: 'Некорректный JSON или лишние поля',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 401,
+        description: 'Необходимо авторизоваться',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 403,
+        description: 'Недостаточно прав или неверный CSRF-токен',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 404,
+        description: 'Заявка не найдена',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 409,
+        description: 'Недопустимый переход между статусами',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 415,
+        description: 'Неподдерживаемый формат запроса',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
+    #[OA\Response(
+        response: 422,
+        description: 'Некорректный или несуществующий статус',
+        content: new OA\MediaType(
+            mediaType: 'application/problem+json',
+            schema: new OA\Schema(
+                ref: '#/components/schemas/ApiError'
+            )
+        )
+    )]
+
     public function updateStatus(
         int $id,
         Request $request,
@@ -240,7 +658,6 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Проверяем существование заявки
         $ticket = $repository->find($id);
 
         if ($ticket === null) {
@@ -249,14 +666,16 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Проверяем права изменения статуса
+        // Проверяем право изменения статуса
         $this->denyAccessUnlessGranted(
             TicketVoter::CHANGE_STATUS,
             $ticket
         );
 
         // Проверяем существование нового статуса
-        $status = $statusRepository->find($data->statusId);
+        $status = $statusRepository->find(
+            $data->statusId
+        );
 
         if ($status === null) {
             throw new UnprocessableEntityHttpException(
@@ -264,9 +683,12 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        // Выполняем бизнес-логику изменения статуса
+        // Проверяем бизнес-правила через сервис
         try {
-            $ticketService->changeStatus($ticket, $status);
+            $ticketService->changeStatus(
+                $ticket,
+                $status
+            );
         } catch (\DomainException $exception) {
             throw new ConflictHttpException(
                 $exception->getMessage(),
@@ -274,6 +696,9 @@ final class TicketApiController extends AbstractFOSRestController
             );
         }
 
-        return new Response(null, Response::HTTP_NO_CONTENT);
+        return new Response(
+            null,
+            Response::HTTP_NO_CONTENT
+        );
     }
 }

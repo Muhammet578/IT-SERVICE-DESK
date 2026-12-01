@@ -1,9 +1,84 @@
 nelmio_api_doc:
     documentation:
         info:
-            title: My App
-            description: This is an awesome app!
+            title: IT Service Desk API
+            description: REST API системы управления заявками технической поддержки
             version: 1.0.0
-    areas: # to filter documented areas
+
+        # Сессионная аутентификация и CSRF-защита
+        components:
+            # Переиспользуемые схемы JSON-ответов
+            schemas:
+                ApiError:
+                    type: object
+                    required: [type, title, status, detail, errors]
+                    properties:
+                        type:
+                            type: string
+                            example: 'about:blank'
+                        title:
+                            type: string
+                            example: 'Unprocessable Entity'
+                        status:
+                            type: integer
+                            example: 422
+                        detail:
+                            type: string
+                            example: 'Ошибка валидации данных'
+                        errors:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    field:
+                                        type: string
+                                        example: 'limit'
+                                    message:
+                                        type: string
+                                        example: 'Лимит должен быть от 1 до 100'
+
+                PaginationMeta:
+                    type: object
+                    required: [page, limit, total]
+                    properties:
+                        page:
+                            type: integer
+                            example: 1
+                        limit:
+                            type: integer
+                            example: 20
+                        total:
+                            type: integer
+                            example: 6
+            securitySchemes:
+                sessionAuth:
+                    type: apiKey
+                    in: cookie
+                    name: PHPSESSID
+
+                csrfToken:
+                    type: apiKey
+                    in: header
+                    name: X-CSRF-TOKEN
+
+        security:
+            - sessionAuth: []
+
+        # Разделы документации
+        tags:
+            - name: Categories
+              description: Справочник категорий
+
+            - name: Users
+              description: Управление пользователями
+
+            - name: Tickets
+              description: Управление заявками
+
+            - name: Security
+              description: Безопасность API
+
+    # Документируем только маршруты REST API
+    areas:
         path_patterns:
-            - ^/api(?!/doc$) # Accepts routes under /api except /api/doc
+            - '^/api(?:$|/(?!doc(?:[./]|$)))'
