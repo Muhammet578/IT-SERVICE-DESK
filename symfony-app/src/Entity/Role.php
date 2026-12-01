@@ -11,6 +11,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Table(name: 'roles')]
 class Role
 {
+    #[Groups(['user:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -19,6 +20,7 @@ class Role
     )]
     private ?int $id = null;
 
+    #[Groups(['user:read'])]
     #[ORM\Column(length: 100, unique: true)]
     private string $name;
     #[ORM\Column(type: 'text', nullable: true)]
