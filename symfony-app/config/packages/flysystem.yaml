@@ -1,0 +1,24 @@
+# Хранилище для разработки
+when@dev:
+    flysystem:
+        storages:
+            media.storage:
+                local:
+                    directory: '%kernel.project_dir%/var/storage/media'
+                visibility: private
+
+# Хранилище для production
+when@prod:
+    flysystem:
+        storages:
+            media.storage:
+                local:
+                    directory: '%kernel.project_dir%/var/storage/media'
+                visibility: private
+
+# Изолированное хранилище для тестов
+when@test:
+    flysystem:
+        storages:
+            media.storage:
+                memory: ~
