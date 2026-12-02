@@ -21,6 +21,10 @@ use App\DTO\TicketAssignmentData;
 use Symfony\Component\Form\FormError;
 use App\DTO\CommentCreateData;
 use App\Form\CommentCreateType;
+use App\DTO\MediaUploadData;
+use App\Form\MediaUploadType;
+use App\Repository\MediaRepository;
+use App\Security\Voter\MediaVoter;
 
 
 final class TicketController extends AbstractController
@@ -120,12 +124,18 @@ final class TicketController extends AbstractController
     }
 
     #[Route('/tickets/{id}', name: 'find_tickets', requirements: ['id' => '[1-9]\d*'], methods: ['GET'])]
+    #[Route(
+        '/tickets/{id}',
+        name: 'find_tickets',
+        requirements: ['id' => '[1-9]\d*'],
+        methods: ['GET']
+    )]
     public function findById(
         int $id,
         TicketRepository $ticketRepository,
-        TicketCatalog $catalog
+        TicketCatalog $catalog,
+        MediaRepository $mediaRepository
     ): Response {
-        // Получаем сущность Ticket через Doctrine
         $ticket = $ticketRepository->find($id);
 
         if ($ticket === null) {
@@ -134,24 +144,48 @@ final class TicketController extends AbstractController
             );
         }
 
-        // Проверяем права текущего пользователя
         $this->denyAccessUnlessGranted(
             TicketVoter::VIEW,
             $ticket
         );
 
-        // Получаем данные для существующего Twig-шаблона
         $ticketData = $catalog->findById($id);
 
+        // Существующая форма комментариев
         $commentForm = $this->createForm(
             CommentCreateType::class,
             new CommentCreateData()
         );
 
+        // Получаем все изображения текущей заявки
+        $media = $mediaRepository->findBy(
+            ['ticket' => $ticket],
+            ['createdAt' => 'DESC']
+        );
+
+        // Создаём форму только при наличии права загрузки
+        $mediaForm = null;
+
+        if ($this->isGranted(MediaVoter::UPLOAD, $ticket)) {
+            $mediaForm = $this->createForm(
+                MediaUploadType::class,
+                new MediaUploadData(),
+                [
+                    'action' => $this->generateUrl(
+                        'app_media_upload',
+                        ['id' => $id]
+                    ),
+                    'method' => 'POST',
+                ]
+            );
+        }
+
         return $this->render('ticket/show.html.twig', [
             'ticket' => $ticketData,
             'ticketEntity' => $ticket,
             'commentForm' => $commentForm->createView(),
+            'media' => $media,
+            'mediaForm' => $mediaForm?->createView(),
         ]);
     }
 

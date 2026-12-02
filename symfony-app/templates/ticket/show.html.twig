@@ -1,5 +1,14 @@
 {% extends 'base.html.twig' %}
 
+{% block stylesheets %}
+    {{ parent() }}
+
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/ticket-media.css') }}"
+    >
+{% endblock %}
+
 {% block title %}
     Заявка №{{ ticket.id }} | IT Service Desk
 {% endblock %}
@@ -352,8 +361,14 @@
             </div>
 
         </section>
-        {# Чат заявки #}
-        {% include 'ticket/chat.html.twig' %}
+    {# Прикреплённые изображения #}
+    {% include 'ticket/media.html.twig' %}
+
+    {# Чат заявки #}
+    {% include 'ticket/chat.html.twig' %}
+
     </div>
+
+    <script src="{{ asset('js/ticket-media.js') }}" defer></script>
     <script src="{{ asset('js/ticket-chat.js') }}" defer></script>
 {% endblock %}

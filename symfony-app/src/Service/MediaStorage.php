@@ -312,4 +312,65 @@ final class MediaStorage
             }
         }
     }
+    public function readStream(
+        Media $media,
+        bool $thumbnail = false
+    ) {
+        // Определяем директорию хранения изображения
+        $directory = $thumbnail
+            ? 'thumbnails/'
+            : 'originals/';
+
+        return $this->mediaStorage->readStream(
+            $directory . $media->getStorageKey()
+        );
+    }
+
+    public function delete(Media $media): void
+    {
+        $storageKey = $media->getStorageKey();
+
+        $paths = [
+            'originals/' . $storageKey,
+            'thumbnails/' . $storageKey,
+        ];
+
+        $backup = [];
+
+        // Сохраняем содержимое файлов на случай ошибки
+        foreach ($paths as $path) {
+            if ($this->mediaStorage->fileExists($path)) {
+                $backup[$path] = $this->mediaStorage->read($path);
+            }
+        }
+
+        try {
+            // Удаляем оригинал и миниатюру
+            foreach ($paths as $path) {
+                $this->mediaStorage->delete($path);
+            }
+
+            // Удаляем запись из базы данных
+            $this->entityManager->remove($media);
+            $this->entityManager->flush();
+        } catch (\Throwable $exception) {
+
+            // Восстанавливаем файлы при возникновении ошибки
+            foreach ($backup as $path => $content) {
+                try {
+                    $this->mediaStorage->write($path, $content);
+                } catch (\Throwable $restoreException) {
+                    $this->logger->error(
+                        'Не удалось восстановить изображение',
+                        [
+                            'path' => $path,
+                            'exception' => $restoreException,
+                        ]
+                    );
+                }
+            }
+
+            throw $exception;
+        }
+    }
 }
