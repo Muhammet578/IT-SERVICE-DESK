@@ -324,7 +324,12 @@ final class TicketApiController extends AbstractFOSRestController
 
     #[OA\Post(
         summary: 'Создание заявки',
-        description: 'Создаёт заявку от имени текущего пользователя со статусом «Новая».',
+        description: 'Создаёт заявку от имени текущего пользователя со статусом «Новая».
+        Поддерживает создание через AJAX-страницу /sandbox/ajax без перезагрузки.
+        Для выполнения запроса необходима активная пользовательская сессия
+        и CSRF-токен api_write, передаваемый в заголовке X-CSRF-TOKEN.
+        Токен можно получить через GET /api/csrf-token
+        или из HTML-формы AJAX-страницы.',
         security: [
             ['sessionAuth' => [], 'csrfToken' => []]
         ]

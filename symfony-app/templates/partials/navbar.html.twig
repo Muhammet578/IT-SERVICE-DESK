@@ -67,6 +67,19 @@
                         Заявки
                     </a>
 
+                    {# Интерактивное управление заявками через AJAX #}
+                    {% if is_granted('ROLE_USER') %}
+                        <a
+                            class="nav-link px-3 gta-link {{ currentRoute == 'sandbox_ajax' ? 'active fw-semibold' : '' }}"
+                            href="{{ path('sandbox_ajax') }}"
+                            {% if currentRoute == 'sandbox_ajax' %}
+                            aria-current="page"
+                            {% endif %}
+                        >
+                            AJAX-заявки
+                        </a>
+                    {% endif %}
+
                     {% if is_granted('ROLE_ADMIN') %}
                         <a
                             class="nav-link px-3 gta-link {{ currentRoute starts with 'app_users' ? 'active fw-semibold' : '' }}"
