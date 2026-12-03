@@ -1,0 +1,325 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}AJAX | IT Service Desk{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/frontend-basics.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+
+    <div class="isd-tickets isd-register" data-turbo="false">
+
+        {# Заголовок страницы #}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="isd-tickets-kicker">
+                    ТЕХНИЧЕСКАЯ ПОДДЕРЖКА
+                </span>
+
+                <h1 class="h2 fw-bold mt-2 mb-2">
+                    Интерактивное управление заявками
+                </h1>
+
+                <p class="isd-tickets-description mb-0">
+                    Поиск и создание заявок без перезагрузки страницы.
+                </p>
+            </div>
+
+            <a
+                href="{{ path('app_tickets') }}"
+                class="btn isd-tickets-secondary"
+            >
+                ← Назад к заявкам
+            </a>
+        </div>
+
+        {# Информационный блок #}
+        <section class="isd-tickets-hero rounded-4 mb-4">
+
+            <span class="isd-tickets-hero-label">
+                IT SERVICE DESK / AJAX
+            </span>
+
+            <h2 class="h3 fw-bold mt-3 mb-3">
+                Управляйте заявками
+                <span class="isd-tickets-hero-highlight">
+                    в реальном времени.
+                </span>
+            </h2>
+
+            <p class="mb-0">
+                Взаимодействие с REST API через JavaScript,
+                Fetch API и JSON.
+            </p>
+
+        </section>
+
+        {# Поиск заявок #}
+        <section class="card isd-tickets-panel mb-4">
+            <div class="card-body p-4">
+
+                <h2 class="h5 fw-bold mb-3">
+                    Поиск заявок
+                </h2>
+
+                <form
+                    id="search-form"
+                    action="{{ path('api_tickets_index') }}"
+                    method="get"
+                    class="row g-3 align-items-end"
+                >
+
+                    <div class="col-lg-9">
+                        <label for="search" class="form-label fw-semibold">
+                            Поисковый запрос
+                        </label>
+
+                        <input
+                            type="search"
+                            id="search"
+                            name="search"
+                            maxlength="255"
+                            class="form-control isd-register-input"
+                            placeholder="Название или описание заявки"
+                        >
+                    </div>
+
+                    <div class="col-lg-3">
+                        <button
+                            type="submit"
+                            class="btn isd-tickets-primary w-100"
+                            disabled
+                        >
+                            Загрузить заявки
+                        </button>
+                    </div>
+
+                </form>
+
+                <p
+                    id="list-message"
+                    class="isd-tickets-description mt-3 mb-0"
+                    role="status"
+                >
+                    Нажмите «Загрузить заявки».
+                </p>
+
+            </div>
+        </section>
+
+        {# Таблица заполняется через JavaScript #}
+        <section class="card isd-tickets-panel mb-4">
+
+            <div class="card-header p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="h5 fw-bold mb-0">
+                        Список заявок
+                    </h2>
+
+                    <span
+                        id="ticket-count"
+                        class="isd-tickets-count-badge"
+                    >
+                        0
+                    </span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover isd-tickets-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ps-4">ID</th>
+                            <th scope="col">Название</th>
+                            <th scope="col">Категория</th>
+                            <th scope="col">Статус</th>
+                            <th scope="col">Приоритет</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="ticket-list">
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+        {# Создание заявки через REST API #}
+        <section class="card isd-register-card mb-4">
+
+            <div class="card-header p-4">
+
+                <span class="isd-register-form-label">
+                    НОВОЕ ОБРАЩЕНИЕ
+                </span>
+
+                <h2 class="h4 fw-bold mt-2 mb-2">
+                    Создание заявки
+                </h2>
+
+                <p class="isd-tickets-description small mb-0">
+                    Данные будут отправлены через REST API без перезагрузки.
+                </p>
+
+            </div>
+
+            <div class="card-body p-4">
+
+                <form
+                    id="create-form"
+                    action="{{ path('api_tickets_create') }}"
+                    method="post"
+                    class="isd-register-form"
+                    data-csrf-token="{{ csrf_token('api_write') }}"
+                >
+
+                    <div class="isd-register-field mb-4">
+
+                        <label
+                            for="ticket-title"
+                            class="form-label fw-semibold"
+                        >
+                            Название заявки
+                        </label>
+
+                        <input
+                            type="text"
+                            id="ticket-title"
+                            name="title"
+                            class="form-control isd-register-input"
+                            minlength="5"
+                            maxlength="255"
+                            placeholder="Кратко опишите проблему"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="isd-register-field mb-4">
+
+                        <label
+                            for="ticket-description"
+                            class="form-label fw-semibold"
+                        >
+                            Описание проблемы
+                        </label>
+
+                        <textarea id="ticket-description"
+                                  name="description"
+                                  class="form-control isd-register-input"
+                                  rows="5"
+                                  placeholder="Подробное описание проблемы"
+                                  required></textarea>
+
+                    </div>
+
+                    <div class="row g-3 mb-4">
+
+                        {# Категории из базы данных #}
+                        <div class="col-md-6 isd-register-field">
+
+                            <label
+                                for="ticket-category"
+                                class="form-label fw-semibold"
+                            >
+                                Категория
+                            </label>
+
+                            <select
+                                id="ticket-category"
+                                name="categoryId"
+                                class="form-select isd-register-input"
+                                required
+                            >
+
+                                <option value="">
+                                    Выберите категорию
+                                </option>
+
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        {# Приоритеты из базы данных #}
+                        <div class="col-md-6 isd-register-field">
+
+                            <label
+                                for="ticket-priority"
+                                class="form-label fw-semibold"
+                            >
+                                Приоритет
+                            </label>
+
+                            <select
+                                id="ticket-priority"
+                                name="priorityId"
+                                class="form-select isd-register-input"
+                                required
+                            >
+
+                                <option value="">
+                                    Выберите приоритет
+                                </option>
+
+                                {% for priority in priorities %}
+                                    <option value="{{ priority.id }}">
+                                        {{ priority.name }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="isd-register-note mb-4">
+                        <span aria-hidden="true">ℹ️</span>
+                        <span>
+                            Автор определяется автоматически.
+                            Новой заявке присваивается статус «Новая».
+                        </span>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn isd-register-submit"
+                        disabled
+                    >
+                        ✓ Создать заявку
+                    </button>
+
+                    <p
+                        id="create-message"
+                        class="mt-3 mb-0"
+                        role="status"
+                    ></p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <noscript>
+            <div class="alert alert-warning">
+                Для работы AJAX необходимо включить JavaScript.
+                <a href="{{ path('app_tickets') }}">
+                    Перейти к обычному списку заявок.
+                </a>
+            </div>
+        </noscript>
+
+    </div>
+
+{% endblock %}
