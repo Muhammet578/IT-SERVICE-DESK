@@ -1,4 +1,6 @@
 {
+    "name": "muhammet578/it-service-desk",
+    "description": "IT Service Desk application for managing IT support tickets",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
