@@ -458,3 +458,93 @@ composer audit
 Подробный отчёт и AI Log: [lab-08.md](docs/ai/lab-08.md).
 
 Работа ведётся в ветке lab-08. Итоговый тег lab-08-final создаётся после фиксации документации и окончательной проверки.
+
+
+Лабораторная работа №9 — Загрузка файлов, изображения и Flysystem
+Девятая лабораторная расширяет существующую систему технической поддержки: к заявкам можно прикреплять скриншоты ошибок и другие изображения. Вместо товарной сущности из задания используется Ticket, что соответствует предметной области IT-SERVICE-DESK.
+Реализованный функционал
+- Загрузка JPEG, PNG и WebP размером до 5 МБ и разрешением не более 6000×6000 пикселей.
+- Проверка фактического MIME-типа и целостности изображения через Symfony Validator.
+- Генерация случайного ключа хранения с расширением, выбранным по серверному MIME-типу.
+- Сохранение метаданных в Doctrine ORM: исходное имя, MIME, размер, ширина, высота, SHA-256, дата загрузки, автор и заявка.
+- Генерация миниатюр размером до 400×400 пикселей с сохранением пропорций и без увеличения небольших изображений.
+- Чтение оригинала и миниатюры через защищённый HTTP-контроллер.
+- Удаление обоих файлов и записи из БД; компенсационные операции при сбоях.
+- Галерея вложений в карточке заявки, предварительный просмотр через JavaScript, отображение метаданных и подтверждение удаления.
+Архитектура и хранение
+Компонент	Ответственность
+MediaUploadData	DTO и ограничения валидации
+MediaUploadType	Symfony Form и CSRF-защита загрузки
+MediaStorage	Хранение, SHA-256, миниатюры, чтение, удаление и компенсация ошибок
+Media	ORM-сущность метаданных и связи с Ticket и User
+MediaVoter	Права на загрузку, просмотр и удаление
+MediaController	HTTP-запросы, ответы, проверки доступа
+
+
+Flysystem использует сервис media.storage. В dev и prod файлы хранятся вне public/; в test применяется Memory Adapter.
+symfony-app/var/storage/media/
+├── originals/       # оригинальные изображения
+└── thumbnails/     # миниатюры с тем же storageKey
+HTTP-маршруты
+Метод	Маршрут	Назначение
+POST	/tickets/{id}/media	Загрузка изображения в заявку
+GET	/media/{id}	Просмотр оригинала
+GET	/media/{id}?thumbnail=1	Просмотр миниатюры
+DELETE	/media/{id}	Удаление изображения
+
+
+Загрузка и успешное удаление из веб-интерфейса завершаются перенаправлением HTTP 303. HTML-форма удаления использует POST с _method=DELETE и CSRF-токеном. Для просмотра используются потоковые ответы с корректным Content-Type и заголовком X-Content-Type-Options: nosniff.
+Безопасность и ограничения
+- Пользовательское имя не используется для построения пути хранения. Ключ формируется с помощью random_bytes() и bin2hex().
+- Поддельный клиентский MIME, текст и PHP под видом изображения, HTML, SVG, пустые файлы и превышение ограничений проверяются негативными тестами.
+- Доступ к изображению зависит от права просмотра связанной заявки; удалить вложение может его автор или администратор при наличии соответствующего доступа.
+- Загрузка в закрытые заявки запрещена. CSRF проверяется для изменяющих операций.
+- При ошибке загрузки предпринимается попытка удаления созданных файлов; при сбое удаления — восстановления резервных копий. Эти компенсации не являются атомарной транзакцией между БД и файловым хранилищем.
+- Отдельный вводный практикум по JavaScript (часть 1) не выполнялся полностью; реализован прикладной предпросмотр изображений и обработка событий в интерфейсе. Основная часть по Flysystem реализована и протестирована.
+Основные файлы
+symfony-app/
+├── config/packages/flysystem.yaml
+├── migrations/
+├── src/
+│   ├── Controller/MediaController.php
+│   ├── DTO/MediaUploadData.php
+│   ├── Entity/Media.php
+│   ├── Form/MediaUploadType.php
+│   ├── Security/Voter/MediaVoter.php
+│   └── Service/MediaStorage.php
+├── templates/ticket/
+│   ├── show.html.twig
+│   └── media.html.twig
+├── public/
+│   ├── css/ticket-media.css
+│   └── js/ticket-media.js
+└── tests/
+    ├── Validator/MediaUploadDataTest.php
+    ├── Service/MediaStorageTest.php
+    └── Controller/MediaControllerTest.php
+Тестирование
+Набор	Тестов	Результат
+MediaUploadDataTest	15	OK
+MediaStorageTest	12	OK
+MediaControllerTest	15	OK
+Новые тесты ЛР №9	42	OK
+Все тесты Symfony-приложения	97	OK (974 assertions)
+
+
+Проверены полный жизненный цикл изображений, уникальность ключей, безопасные пути, SHA-256, миниатюры, сбои записи в Flysystem и БД, восстановление при ошибке удаления, отсутствие физического файла, HTTP 404, HTTP 503, права доступа и CSRF.
+
+Из каталога symfony-app/, после проверки тестовой базы:
+php bin/phpunit tests/Validator/MediaUploadDataTest.php --testdox
+php bin/phpunit tests/Service/MediaStorageTest.php --testdox
+php bin/phpunit tests/Controller/MediaControllerTest.php --testdox
+php bin/phpunit --testdox --display-phpunit-notices
+php bin/console lint:container
+php bin/console lint:twig templates
+php bin/console lint:yaml config
+php bin/console doctrine:schema:validate
+composer audit
+Итог полного запуска:
+OK (97 tests, 974 assertions)
+Подробный отчёт, архитектура и AI Log: [lab-09.md](docs/ai/lab-09.md).
+
+Работа ведётся в ветке lab-09. Планируемый итоговый тег — lab-09-final после фиксации документации и окончательной проверки.
