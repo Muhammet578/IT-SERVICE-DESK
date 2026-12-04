@@ -411,6 +411,21 @@
                         </a>
                     {% endif %}
 
+                    {% if is_granted('ROLE_MANAGER') or (
+                            is_granted('ROLE_TECHNICIAN')
+                            and ticketEntity.assignedTo
+                            and ticketEntity.assignedTo.id == app.user.id
+                        ) %}
+
+                        <a
+                            href="{{ path('app_ticket_activity', {id: ticket.id}) }}"
+                            class="btn isd-tickets-secondary"
+                        >
+                            История и трудозатраты
+                        </a>
+
+                    {% endif %}
+
                 </div>
 
             </div>

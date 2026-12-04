@@ -1,0 +1,221 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    История заявки #{{ ticket.id }} | IT Service Desk
+{% endblock %}
+
+{% block body %}
+
+    <div class="isd-tickets isd-ticket-detail">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+            <div>
+                <span class="isd-tickets-kicker">
+                    ТЕХНИЧЕСКАЯ ПОДДЕРЖКА
+                </span>
+
+                <h1 class="h2 fw-bold mt-2 mb-2">
+                    История заявки #{{ ticket.id }}
+                </h1>
+
+                <p class="isd-tickets-description mb-0">
+                    {{ ticket.title }}
+                </p>
+            </div>
+
+            <a
+                href="{{ path('find_tickets', {id: ticket.id}) }}"
+                class="btn isd-tickets-secondary"
+            >
+                ← Назад к заявке
+            </a>
+
+        </div>
+
+        <section class="isd-tickets-hero rounded-4 mb-4">
+
+            <div class="row align-items-center g-4">
+
+                <div class="col-lg-8">
+                    <span class="isd-tickets-hero-label">
+                        IT SERVICE DESK · УЧЁТ РАБОТ
+                    </span>
+
+                    <h2 class="h3 fw-bold mt-3">
+                        Трудозатраты и история
+                    </h2>
+
+                    <p class="mb-0">
+                        Контроль выполненных работ и изменений заявки.
+                    </p>
+                </div>
+
+                <div class="col-lg-4 text-lg-end">
+
+                    <div class="isd-ticket-detail-hero-info">
+
+                        <span class="isd-ticket-detail-hero-caption">
+                            ЗАТРАЧЕННОЕ ВРЕМЯ
+                        </span>
+
+                        <div class="display-6 fw-bold mt-2">
+                            {{ totalMinutes // 60 }} ч
+                            {{ totalMinutes % 60 }} мин
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        {% if form %}
+
+            <section class="card isd-ticket-detail-card mb-4">
+
+                <div class="card-header p-4">
+                    <h2 class="h5 fw-bold mb-0">
+                        Добавить выполненную работу
+                    </h2>
+                </div>
+
+                <div class="card-body p-4">
+
+                {% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+                    {{ form_start(form) }}
+                    {{ form_widget(form) }}
+
+                    <button class="btn isd-tickets-primary mt-3">
+                        + Добавить работу
+                    </button>
+
+                    {{ form_end(form) }}
+
+                </div>
+
+            </section>
+
+        {% endif %}
+
+        <section class="card isd-ticket-detail-card mb-4">
+
+            <div class="card-header p-4">
+                <h2 class="h5 fw-bold mb-0">
+                    Выполненные работы
+                </h2>
+            </div>
+
+            <div class="card-body p-4">
+
+                {% for log in workLogs %}
+
+                    <div class="isd-ticket-detail-field mb-3">
+
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+
+                            <strong>
+                                {{ log.technician
+                                ? log.technician.name
+                                : 'Удалённый пользователь' }}
+                            </strong>
+
+                            <span class="isd-ticket-detail-label">
+                                {{ log.durationMinutes }} мин
+                            </span>
+
+                        </div>
+
+                        <p class="my-2">
+                            {{ log.description }}
+                        </p>
+
+                        <small class="isd-tickets-description">
+                            {{ log.createdAt|date('d.m.Y H:i') }}
+                        </small>
+
+                    </div>
+
+                {% else %}
+
+                    <p class="isd-tickets-description mb-0">
+                        Выполненные работы пока не добавлены.
+                    </p>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        <section class="card isd-ticket-detail-card mb-4">
+
+            <div class="card-header p-4">
+                <h2 class="h5 fw-bold mb-0">
+                    История изменения статусов
+                </h2>
+            </div>
+
+            <div class="card-body p-4">
+
+                <div class="table-responsive">
+
+                    <table class="table align-middle mb-0">
+
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Предыдущий статус</th>
+                                <th>Новый статус</th>
+                                <th>Пользователь</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for event in history %}
+
+                                <tr>
+                                    <td>
+                                        {{ event.createdAt|date('d.m.Y H:i') }}
+                                    </td>
+
+                                    <td>{{ event.oldStatus }}</td>
+
+                                    <td>
+                                        <strong>{{ event.newStatus }}</strong>
+                                    </td>
+
+                                    <td>
+                                        {{ event.changedBy
+                                        ? event.changedBy.name
+                                        : 'Не указан' }}
+                                    </td>
+                                </tr>
+
+                            {% else %}
+
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        История изменений пока отсутствует.
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+{% endblock %}

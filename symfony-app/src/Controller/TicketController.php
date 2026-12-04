@@ -339,7 +339,8 @@ final class TicketController extends AbstractController
                 // Передаём изменение статуса в сервис
                 $ticketService->changeStatus(
                     $ticket,
-                    $newStatus
+                    $newStatus,
+                    $this->getUser()
                 );
 
                 $this->addFlash(

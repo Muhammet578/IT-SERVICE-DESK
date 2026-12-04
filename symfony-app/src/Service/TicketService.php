@@ -5,26 +5,34 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\DTO\TicketCreateData;
+use App\DTO\TicketAssignmentData;
 use App\Entity\Ticket;
 use App\Entity\User;
-use App\Http\Response;
-use App\Repository\StatusRepository;
-use App\Repository\UserRepository;
-use Doctrine\ORM\EntityManagerInterface;
-use App\DTO\TicketAssignmentData;
 use App\Entity\Status;
+use App\Entity\TicketStatusHistory;
+use App\Repository\StatusRepository;
+use Doctrine\ORM\EntityManagerInterface;
 
-final class TicketService {
+final class TicketService
+{
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly StatusRepository $statusRepository,
-    ) {
-    }
-    public function create(TicketCreateData $data, User $author): Ticket {
+    ) {}
+
+    // Создание новой заявки
+    public function create(
+        TicketCreateData $data,
+        User $author
+    ): Ticket {
         $status = $this->statusRepository->findInitialStatus();
-        if($status === null){
-            throw new \RuntimeException('Начальный статус заявки не найден.');
+
+        if ($status === null) {
+            throw new \RuntimeException(
+                'Начальный статус заявки не найден.'
+            );
         }
+
         if (
             $data->title === null ||
             $data->description === null ||
@@ -37,6 +45,7 @@ final class TicketService {
         }
 
         $ticket = new Ticket();
+
         $ticket->setTitle($data->title);
         $ticket->setDescription($data->description);
         $ticket->setCategory($data->category);
@@ -46,9 +55,11 @@ final class TicketService {
 
         $this->entityManager->persist($ticket);
         $this->entityManager->flush();
-        
+
         return $ticket;
     }
+
+    // Назначение исполнителя
     public function assign(
         Ticket $ticket,
         TicketAssignmentData $data
@@ -69,7 +80,11 @@ final class TicketService {
 
         $allowedRoles = ['admin', 'manager', 'technician'];
 
-        if (!in_array($assignee->getRole()->getName(), $allowedRoles, true)) {
+        if (!in_array(
+            $assignee->getRole()->getName(),
+            $allowedRoles,
+            true
+        )) {
             throw new \DomainException(
                 'Пользователь не может быть исполнителем.'
             );
@@ -83,16 +98,20 @@ final class TicketService {
 
         $ticket->setAssignedTo($assignee);
         $ticket->setUpdatedAt(new \DateTimeImmutable());
+
         $this->entityManager->flush();
     }
+
+    // Изменение статуса с сохранением истории
     public function changeStatus(
         Ticket $ticket,
-        Status $newStatus
+        Status $newStatus,
+        ?User $changedBy = null
     ): void {
         $currentStatus = $ticket->getStatus()->getName();
         $targetStatus = $newStatus->getName();
 
-        // Если статус не изменился, обновление не требуется
+        // Не создаём историю, если статус не изменился
         if ($currentStatus === $targetStatus) {
             return;
         }
@@ -107,7 +126,6 @@ final class TicketService {
 
         $allowed = $allowedTransitions[$currentStatus] ?? [];
 
-        // Проверяем допустимость перехода
         if (!in_array($targetStatus, $allowed, true)) {
             throw new \DomainException(
                 sprintf(
@@ -118,10 +136,21 @@ final class TicketService {
             );
         }
 
-        // Обновляем статус и дату изменения заявки
+        // Сохраняем информацию об изменении статуса
+        $history = new TicketStatusHistory(
+            $ticket,
+            $currentStatus,
+            $targetStatus,
+            $changedBy
+        );
+
+        $this->entityManager->persist($history);
+
+        // Обновляем заявку
         $ticket->setStatus($newStatus);
         $ticket->setUpdatedAt(new \DateTimeImmutable());
 
+        // Сохраняем заявку и историю вместе
         $this->entityManager->flush();
     }
 }

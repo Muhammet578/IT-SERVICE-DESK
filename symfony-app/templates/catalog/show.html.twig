@@ -66,6 +66,81 @@
                 </dl>
             </div>
         </div>
+        
+        {% if kind == 'customer' %}
+
+            <section class="card isd-ticket-detail-card mb-4">
+
+                <div class="card-header p-4">
+                    <h2 class="h5 fw-bold mb-0">
+                        История обращений
+                    </h2>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <p class="isd-tickets-description">
+                        Всего заявок: {{ tickets|length }}
+                    </p>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Заявка</th>
+                                    <th>Статус</th>
+                                    <th>Дата</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for ticket in tickets %}
+
+                                    <tr>
+                                        <td>#{{ ticket.id }}</td>
+
+                                        <td>
+                                            <a
+                                                href="{{ path('find_tickets', {
+                                        id: ticket.id
+                                    }) }}"
+                                            >
+                                                {{ ticket.title }}
+                                            </a>
+                                        </td>
+
+                                        <td>{{ ticket.status.name }}</td>
+
+                                        <td>
+                                            {{ ticket.createdAt|date('d.m.Y H:i') }}
+                                        </td>
+                                    </tr>
+
+                                {% else %}
+
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4">
+                                            У клиента пока нет заявок.
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        {% endif %}
 
         <div class="d-flex gap-2">
             <a

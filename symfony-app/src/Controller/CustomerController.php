@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\Repository\TicketRepository;
 
 #[Route('/customers', name: 'app_customer_')]
 #[IsGranted('ROLE_MANAGER')]
@@ -104,12 +105,25 @@ final class CustomerController extends AbstractController
         requirements: ['id' => '\d+'],
         methods: ['GET']
     )]
+    #[Route(
+        '/{id}',
+        name: 'show',
+        requirements: ['id' => '\d+'],
+        methods: ['GET']
+    )]
     public function show(
-        #[MapEntity(id: 'id')] Customer $item
+        #[MapEntity(id: 'id')] Customer $item,
+        TicketRepository $ticketRepository
     ): Response {
+        $tickets = $ticketRepository->findBy(
+            ['customer' => $item],
+            ['createdAt' => 'DESC']
+        );
+
         return $this->render('catalog/show.html.twig', [
             'kind' => 'customer',
             'item' => $item,
+            'tickets' => $tickets,
         ]);
     }
 
