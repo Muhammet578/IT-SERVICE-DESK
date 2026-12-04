@@ -268,6 +268,49 @@
                         </dd>
 
                     </div>
+                    {# Тип заявки #}
+                    <div class="isd-ticket-detail-field">
+
+                        <dt class="isd-ticket-detail-label">
+                            Тип заявки
+                        </dt>
+
+                        <dd class="isd-ticket-detail-value">
+                            {{ ticketEntity.commercial
+            ? 'Коммерческая'
+            : 'Внутренняя' }}
+                        </dd>
+
+                    </div>
+
+                    {# Внешний клиент #}
+                    {% if ticketEntity.commercial and is_granted('ROLE_MANAGER') %}
+
+                        <div class="isd-ticket-detail-field">
+
+                            <dt class="isd-ticket-detail-label">
+                                Клиент
+                            </dt>
+
+                            <dd class="isd-ticket-detail-value">
+
+                                {% if ticketEntity.customer %}
+                                    <a
+                                        href="{{ path('app_customer_show', {
+                                            id: ticketEntity.customer.id
+                                        }) }}"
+                                    >
+                                        {{ ticketEntity.customer.name }}
+                                    </a>
+                                {% else %}
+                                    Не назначен
+                                {% endif %}
+
+                            </dd>
+
+                        </div>
+
+                    {% endif %}
 
                     {# Дата создания #}
                     <div class="isd-ticket-detail-field">
@@ -356,16 +399,28 @@
 
                     {% endif %}
 
+                    {# Коммерческие параметры заявки #}
+                    {% if is_granted('ROLE_MANAGER') %}
+                        <a
+                            href="{{ path('app_ticket_commercial', {id: ticket.id}) }}"
+                            class="btn isd-tickets-primary"
+                        >
+                            {{ ticketEntity.commercial
+                            ? 'Коммерческие параметры'
+                            : 'Сделать коммерческой' }}
+                        </a>
+                    {% endif %}
+
                 </div>
 
             </div>
 
         </section>
-    {# Прикреплённые изображения #}
-    {% include 'ticket/media.html.twig' %}
+        {# Прикреплённые изображения #}
+        {% include 'ticket/media.html.twig' %}
 
-    {# Чат заявки #}
-    {% include 'ticket/chat.html.twig' %}
+        {# Чат заявки #}
+        {% include 'ticket/chat.html.twig' %}
 
     </div>
 

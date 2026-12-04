@@ -17,6 +17,26 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_tickets_status', columns: ['status_id'])]
 class Ticket
 {
+    public const TYPE_INTERNAL = 'INTERNAL';
+    public const TYPE_COMMERCIAL = 'COMMERCIAL';
+
+    // Тип заявки: внутренняя или коммерческая
+    #[ORM\Column(length: 20, options: ['default' => 'INTERNAL'])]
+    private string $type = self::TYPE_INTERNAL;
+
+    // Внешний клиент коммерческой заявки
+    #[ORM\ManyToOne(targetEntity: Customer::class)]
+    #[ORM\JoinColumn(
+        name: 'customer_id',
+        nullable: true,
+        onDelete: 'RESTRICT'
+    )]
+    private ?Customer $customer = null;
+
+    // Скидка в процентах
+    #[ORM\Column(options: ['default' => 0])]
+    private int $discountPercent = 0;
+
     #[Groups(['ticket:read'])]
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -206,5 +226,46 @@ class Ticket
         \DateTimeImmutable $updatedAt
     ): void {
         $this->updatedAt = $updatedAt;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function isCommercial(): bool
+    {
+        return $this->type === self::TYPE_COMMERCIAL;
+    }
+
+    public function getCustomer(): ?Customer
+    {
+        return $this->customer;
+    }
+
+    public function getDiscountPercent(): int
+    {
+        return $this->discountPercent;
+    }
+
+    // Перевод заявки в коммерческую
+    public function configureCommercial(
+        Customer $customer,
+        int $discountPercent = 0
+    ): void {
+        if (!$customer->isActive()) {
+            throw new \DomainException('Клиент неактивен.');
+        }
+
+        if ($discountPercent < 0 || $discountPercent > 100) {
+            throw new \InvalidArgumentException(
+                'Скидка должна быть от 0 до 100%.'
+            );
+        }
+
+        $this->type = self::TYPE_COMMERCIAL;
+        $this->customer = $customer;
+        $this->discountPercent = $discountPercent;
+        $this->updatedAt = new \DateTimeImmutable();
     }
 }

@@ -1,0 +1,245 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Коммерческая заявка #{{ ticket.id }}{% endblock %}
+
+{% block body %}
+    <div class="container py-4">
+
+        <h1 class="h3 mb-2">
+            Коммерческие параметры заявки #{{ ticket.id }}
+        </h1>
+
+        <p class="text-muted">{{ ticket.title }}</p>
+
+        {% if locked %}
+            <div class="alert alert-info">
+                Заявка закрыта. Финансовые данные доступны только для просмотра.
+            </div>
+        {% endif %}
+
+        <div class="row g-4 mb-4">
+
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-body">
+
+                        <h2 class="h5 mb-3">Параметры заявки</h2>
+
+                        <p>
+                            Тип:
+                            <strong>
+                                {{ ticket.commercial ? 'Коммерческая' : 'Внутренняя' }}
+                            </strong>
+                        </p>
+
+                        {% if ticket.customer %}
+                            <p>Клиент: {{ ticket.customer.name }}</p>
+                        {% endif %}
+
+                        {% if settingsForm %}
+                        {% form_theme settingsForm 'bootstrap_5_layout.html.twig' %}
+
+                            {{ form_start(settingsForm) }}
+                            {{ form_widget(settingsForm) }}
+
+                            <button class="btn btn-primary" type="submit">
+                                Сохранить параметры
+                            </button>
+
+                            {{ form_end(settingsForm) }}
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-body">
+
+                        <h2 class="h5 mb-3">Добавление услуги</h2>
+
+                        {% if itemForm %}
+                        {% form_theme itemForm 'bootstrap_5_layout.html.twig' %}
+
+                            {{ form_start(itemForm) }}
+                            {{ form_widget(itemForm) }}
+
+                            <button class="btn btn-success" type="submit">
+                                Добавить услугу
+                            </button>
+
+                            {{ form_end(itemForm) }}
+                        {% else %}
+                            <p class="text-muted">
+                                {{ locked
+                                ? 'Заявка закрыта.'
+                                : 'Сначала выберите клиента и сохраните параметры.' }}
+                            </p>
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Услуги заявки</div>
+
+            <div class="card-body table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Услуга</th>
+                            <th>Количество</th>
+                            <th>Цена</th>
+                            <th>Себестоимость за единицу</th>
+                            <th>Сумма</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in items %}
+                            <tr>
+                                <td>{{ item.serviceName }}</td>
+                                <td>{{ item.quantity }}</td>
+
+                                <td>
+                                    {{ (item.unitPrice / 100)|number_format(2, ',', ' ') }} ₽
+                                </td>
+
+                                <td>
+                                    {{ (item.unitCost / 100)|number_format(2, ',', ' ') }} ₽
+                                </td>
+
+                                <td>
+                                    {{ (item.subtotal / 100)|number_format(2, ',', ' ') }} ₽
+                                </td>
+
+                                <td>
+                                    {% if not locked %}
+                                        <form
+                                            method="post"
+                                            action="{{ path('app_ticket_commercial_remove', {
+                                              id: ticket.id,
+                                              itemId: item.id
+                                          }) }}"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="_token"
+                                                value="{{ csrf_token('remove_service_' ~ item.id) }}"
+                                            >
+
+                                            <button class="btn btn-sm btn-outline-danger">
+                                                Удалить
+                                            </button>
+
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Услуги пока не добавлены.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <h2 class="h4 mb-3">Финансовые показатели</h2>
+
+        <h2 class="h4 fw-bold mb-3">Финансовые показатели</h2>
+
+        <div
+            id="commercial-totals"
+            class="row g-3"
+            data-subtotal="{{ totals.subtotal }}"
+            data-cost="{{ totals.cost }}"
+        >
+
+            {% for key, label in {
+        'subtotal': 'Стоимость услуг',
+        'discount': 'Сумма скидки',
+        'revenue': 'Итого к оплате',
+        'cost': 'Себестоимость',
+        'grossProfit': 'Валовая прибыль'
+    } %}
+
+                <div class="col-md-4">
+
+                    <div class="card isd-ticket-detail-card h-100">
+
+                        <div class="card-body p-4">
+
+                            <div class="isd-tickets-description mb-2">
+                                {{ label }}
+                            </div>
+
+                            <div
+                                id="{{ key == 'grossProfit'
+                            ? 'total-profit'
+                            : 'total-' ~ key }}"
+                                class="fs-4 fw-bold {{ key == 'revenue'
+                            ? 'text-success'
+                            : '' }}"
+                            >
+                                {{ (totals[key] / 100)|number_format(2, ',', ' ') }} ₽
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+            <div class="col-md-4">
+
+                <div class="card isd-ticket-detail-card h-100">
+
+                    <div class="card-body p-4">
+
+                        <div class="isd-tickets-description mb-2">
+                            Валовая маржа
+                        </div>
+
+                        <div id="total-margin" class="fs-4 fw-bold">
+
+                            {{ totals.grossMargin is not null
+                        ? totals.grossMargin|number_format(2, ',', ' ') ~ '%'
+                        : '—' }}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% if not locked %}
+            <p class="isd-tickets-description small mt-3">
+                При изменении скидки суммы пересчитываются автоматически.
+                Для сохранения изменений нажмите «Сохранить параметры».
+            </p>
+        {% endif %}
+
+    </div>
+    <script
+    src="{{ asset('js/ticket-commercial.js') }}"
+    defer
+></script>
+{% endblock %}
