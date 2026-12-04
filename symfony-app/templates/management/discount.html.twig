@@ -1,0 +1,322 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block title %}
+    Симулятор скидок | IT Service Desk
+{% endblock %}
+
+{% block body %}
+
+    <div class="isd-tickets isd-ticket-detail">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+            <div>
+                <span class="isd-tickets-kicker">
+                    УПРАВЛЕНЧЕСКИЕ РЕШЕНИЯ
+                </span>
+
+                <h1 class="h2 fw-bold mt-2 mb-2">
+                    Симулятор скидок
+                </h1>
+
+                <p class="isd-tickets-description mb-0">
+                    Оценка влияния скидок на прибыль компании.
+                </p>
+            </div>
+
+            <a
+                href="{{ path('app_management_dashboard') }}"
+                class="btn isd-tickets-secondary"
+            >
+                ← К аналитике
+            </a>
+
+        </div>
+
+        <section class="isd-tickets-hero rounded-4 mb-4">
+
+            <span class="isd-tickets-hero-label">
+                IT SERVICE DESK · PROFITABILITY
+            </span>
+
+            <h2 class="h3 fw-bold mt-3">
+                Планирование продаж IT-услуг
+            </h2>
+
+            <p class="mb-0">
+                Сравните финансовые сценарии и оцените
+                необходимый рост объёма продаж.
+            </p>
+
+        </section>
+
+        {# Параметры симулятора #}
+        <section class="card isd-ticket-detail-card mb-4">
+
+            <div class="card-header p-4">
+                <h2 class="h5 fw-bold mb-0">
+                    Параметры расчёта
+                </h2>
+            </div>
+
+            <div class="card-body p-4">
+
+                {{ form_start(form, {
+                attr: {
+                    id: 'discount-simulator-form',
+                    'data-turbo': 'false'
+                }
+            }) }}
+
+                {{ form_errors(form) }}
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        {{ form_row(form.quantity) }}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form_row(form.price) }}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form_row(form.cost) }}
+                    </div>
+
+                    <div class="col-md-6">
+                        {{ form_row(form.discountPercent) }}
+                    </div>
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn isd-tickets-primary mt-3"
+                >
+                    Рассчитать сценарии
+                </button>
+
+                {{ form_end(form) }}
+
+                <p class="isd-tickets-description small mt-3 mb-0">
+                    Показатели автоматически обновляются
+                    при изменении любого параметра.
+                </p>
+
+            </div>
+
+        </section>
+
+        <div
+            id="simulator-error"
+            class="alert alert-warning"
+            hidden
+        >
+            Проверьте введённые значения.
+            Количество должно быть положительным,
+            суммы — неотрицательными,
+            скидка — от 0 до 100%.
+        </div>
+
+        {# Результаты расчёта #}
+        <div
+            id="simulator-results"
+            {% if result is null %}hidden{% endif %}
+        >
+
+            <div class="row g-4 mb-4">
+
+                {% for key, heading in {
+                'withoutDiscount': 'Без скидки',
+                'withDiscount': 'Со скидкой'
+            } %}
+
+                    {% set scenario = result ? result[key] : null %}
+
+                    <div class="col-lg-6">
+
+                        <section class="card isd-ticket-detail-card h-100">
+
+                            <div class="card-header p-4">
+
+                                <h2 class="h5 fw-bold mb-0">
+                                    {{ heading }}
+                                </h2>
+
+                            </div>
+
+                            <div class="card-body p-4">
+
+                                {% for metric, label in {
+                                'subtotal': 'Стоимость услуг',
+                                'discount': 'Сумма скидки',
+                                'revenue': 'Выручка',
+                                'cost': 'Себестоимость',
+                                'grossProfit': 'Валовая прибыль'
+                            } %}
+
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+
+                                        <span>{{ label }}</span>
+
+                                        <strong
+                                            id="{{ key }}-{{ metric }}"
+                                            class="text-end"
+                                        >
+                                            {{ scenario
+                                            ? (scenario[metric] / 100)|number_format(2, ',', ' ') ~ ' ₽'
+                                            : '—' }}
+                                        </strong>
+
+                                    </div>
+
+                                {% endfor %}
+
+                                <hr>
+
+                                <div class="d-flex justify-content-between">
+
+                                    <span>Валовая маржа</span>
+
+                                    <strong id="{{ key }}-grossMargin">
+
+                                        {{ scenario and scenario.grossMargin is not null
+                                        ? scenario.grossMargin|number_format(2, ',', ' ') ~ '%'
+                                        : '—' }}
+
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <section class="card isd-ticket-detail-card mb-4">
+
+                <div class="card-header p-4">
+
+                    <h2 class="h5 fw-bold mb-0">
+                        Результат управленческого расчёта
+                    </h2>
+
+                </div>
+
+                <div class="card-body p-4">
+
+                    <div class="isd-tickets-description mb-2">
+                        Изменение валовой прибыли
+                    </div>
+
+                    <div
+                        id="simulator-profit-difference"
+                        class="fs-3 fw-bold mb-4
+                    {{ result and result.profitDifference < 0
+                        ? 'text-danger'
+                        : 'text-success' }}"
+                    >
+                        {{ result
+                        ? (result.profitDifference / 100)|number_format(2, ',', ' ') ~ ' ₽'
+                        : '—' }}
+                    </div>
+
+                    <div
+                        id="simulator-growth"
+                        {% if result is null or result.requiredQuantity is null %}
+                        hidden
+                        {% endif %}
+                    >
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <div class="isd-ticket-detail-field">
+
+                                    <div class="isd-ticket-detail-label">
+                                        Необходимый объём продаж
+                                    </div>
+
+                                    <div
+                                        id="simulator-required-quantity"
+                                        class="fs-3 fw-bold mt-2"
+                                    >
+
+                                        {{ result
+                                        ? result.requiredQuantity ?? '—'
+                                        : '—' }}
+
+                                    </div>
+
+                                    <p class="small mb-0">
+                                        Количество услуг для сохранения прибыли.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <div class="isd-ticket-detail-field">
+
+                                    <div class="isd-ticket-detail-label">
+                                        Необходимый рост продаж
+                                    </div>
+
+                                    <div
+                                        id="simulator-growth-percent"
+                                        class="fs-3 fw-bold mt-2"
+                                    >
+
+                                        {{ result and result.growthPercent is not null
+                                        ? '+' ~ result.growthPercent|number_format(2, ',', ' ') ~ '%'
+                                        : '—' }}
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div
+                        id="simulator-impossible"
+                        {% if result is null or result.requiredQuantity is not null %}
+                        hidden
+                        {% endif %}
+                    >
+
+                        <div class="alert alert-warning mb-0">
+                            При заданной скидке сохранить первоначальную
+                            валовую прибыль увеличением объёма продаж невозможно.
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+    <script
+    src="{{ asset('js/discount-simulator.js') }}"
+    defer
+></script>
+
+{% endblock %}

@@ -89,4 +89,78 @@ final class ProfitabilityService
             $discountPercent
         );
     }
+
+    // Сравнение сценариев продажи услуг со скидкой и без неё
+    public function simulateDiscount(
+        int $quantity,
+        int $price,
+        int $cost,
+        int $discountPercent
+    ): array {
+        if (
+            $quantity < 1 || $quantity > 100000
+            || $price < 0 || $price > 2147483647
+            || $cost < 0 || $cost > 2147483647
+        ) {
+            throw new \InvalidArgumentException(
+                'Некорректные параметры расчёта.'
+            );
+        }
+
+        $subtotal = $quantity * $price;
+        $totalCost = $quantity * $cost;
+
+        $withoutDiscount = $this->calculate(
+            $subtotal,
+            $totalCost,
+            0
+        );
+
+        $withDiscount = $this->calculate(
+            $subtotal,
+            $totalCost,
+            $discountPercent
+        );
+
+        $targetProfit = $withoutDiscount['grossProfit'];
+
+        // Прибыль с единицы после скидки,
+        // умноженная на 100 для целочисленного расчёта
+        $unitProfitScaled =
+            $price * (100 - $discountPercent) - $cost * 100;
+
+        $requiredQuantity = null;
+        $growthPercent = null;
+
+        if ($withDiscount['grossProfit'] >= $targetProfit) {
+            $requiredQuantity = $quantity;
+            $growthPercent = 0.0;
+        } elseif ($unitProfitScaled > 0) {
+
+            // Учитываем округление общей скидки до копейки
+            $numerator = $targetProfit * 100 - 49;
+
+            $requiredQuantity = max(
+                $quantity,
+                intdiv(
+                    $numerator + $unitProfitScaled - 1,
+                    $unitProfitScaled
+                )
+            );
+
+            $growthPercent = round(
+                ($requiredQuantity - $quantity) / $quantity * 100,
+                2
+            );
+        }
+
+        return [
+            'withoutDiscount' => $withoutDiscount,
+            'withDiscount' => $withDiscount,
+            'profitDifference' =>
+            $withDiscount['grossProfit'] - $targetProfit,
+            'requiredQuantity' => $requiredQuantity,
+            'growthPercent' => $growthPercent,
+        ];
+    }
 }

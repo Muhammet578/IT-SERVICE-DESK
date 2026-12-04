@@ -7,17 +7,16 @@
     'user': 'Пользователь'
 } %}
 
-<nav class="navbar navbar-expand-lg navbar-gta6 sticky-top">
-    <div class="container py-2">
+<nav class="navbar navbar-expand-xl navbar-gta6 isd-main-navbar sticky-top">
+
+    <div class="container-fluid isd-navbar-container">
 
         {# Логотип #}
         <a
             class="navbar-brand d-flex align-items-center gap-2 fw-bold"
             href="{{ app.user ? path('app_home') : path('app_login') }}"
         >
-            <span
-                class="d-inline-flex align-items-center justify-content-center gta-brand-badge"
-            >
+            <span class="d-inline-flex align-items-center justify-content-center gta-brand-badge">
                 IT
             </span>
 
@@ -43,84 +42,149 @@
 
             {% if app.user %}
 
-                {# Основная навигация #}
-                <div class="navbar-nav mx-auto gap-lg-1">
+                <div class="navbar-nav mx-xl-auto isd-nav-links">
 
                     <a
-                        class="nav-link px-3 gta-link {{ currentRoute == 'app_home' ? 'active fw-semibold' : '' }}"
+                        class="nav-link gta-link {{ currentRoute == 'app_home' ? 'active fw-semibold' : '' }}"
                         href="{{ path('app_home') }}"
                     >
                         Главная
                     </a>
 
                     <a
-                        class="nav-link px-3 gta-link {{ currentRoute == 'app_dashboard' ? 'active fw-semibold' : '' }}"
+                        class="nav-link gta-link {{ currentRoute == 'app_dashboard' ? 'active fw-semibold' : '' }}"
                         href="{{ path('app_dashboard') }}"
                     >
-                        Панель управления
+                        Dashboard
                     </a>
 
                     <a
-                        class="nav-link px-3 gta-link {{ currentRoute starts with 'app_tickets' or currentRoute == 'find_tickets' ? 'active fw-semibold' : '' }}"
+                        class="nav-link gta-link {{
+                            currentRoute starts with 'app_tickets'
+                            or currentRoute starts with 'app_ticket_'
+                            or currentRoute == 'find_tickets'
+                            ? 'active fw-semibold' : ''
+                        }}"
                         href="{{ path('app_tickets') }}"
                     >
                         Заявки
                     </a>
 
-                    {# Интерактивное управление заявками через AJAX #}
                     {% if is_granted('ROLE_USER') %}
+
                         <a
-                            class="nav-link px-3 gta-link {{ currentRoute == 'sandbox_ajax' ? 'active fw-semibold' : '' }}"
+                            class="nav-link gta-link {{ currentRoute == 'sandbox_ajax' ? 'active fw-semibold' : '' }}"
                             href="{{ path('sandbox_ajax') }}"
-                            {% if currentRoute == 'sandbox_ajax' %}
-                            aria-current="page"
-                            {% endif %}
                         >
-                            AJAX-заявки
+                            AJAX
                         </a>
+
                     {% endif %}
 
                     {% if is_granted('ROLE_ADMIN') %}
+
                         <a
-                            class="nav-link px-3 gta-link {{ currentRoute starts with 'app_users' ? 'active fw-semibold' : '' }}"
+                            class="nav-link gta-link {{ currentRoute starts with 'app_users' ? 'active fw-semibold' : '' }}"
                             href="{{ path('app_users') }}"
                         >
                             Пользователи
                         </a>
+
                     {% endif %}
 
+                    {# Управление коммерческой деятельностью #}
                     {% if is_granted('ROLE_MANAGER') %}
 
-                        
-                        <a
-                            class="nav-link px-3 gta-link"
-                            href="{{ path('app_customer_index') }}"
-                        >
-                            Клиенты
-                        </a>
-                       
-                    {% endif %}
-                    {% if is_granted('ROLE_MANAGER') %}
-                        <a
-                            class="nav-link px-3 gta-link"
-                            href="{{ path('app_service_index') }}"
-                        >
-                            IT-услуги
-                        </a>
-                     
+                        <div class="nav-item dropdown">
+
+                            <button
+                                type="button"
+                                id="managementDropdown"
+                                class="nav-link gta-link dropdown-toggle {{
+                                    currentRoute starts with 'app_customer_'
+                                    or currentRoute starts with 'app_service_'
+                                    or currentRoute starts with 'app_management_'
+                                    ? 'active fw-semibold' : ''
+                                }}"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                Управление
+                            </button>
+
+                            <ul
+                                class="dropdown-menu profile-dropdown-menu isd-management-menu"
+                                aria-labelledby="managementDropdown"
+                            >
+
+                                <li>
+                                    <h6 class="dropdown-header">
+                                        Коммерческие операции
+                                    </h6>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item {{ currentRoute starts with 'app_customer_' ? 'active' : '' }}"
+                                        href="{{ path('app_customer_index') }}"
+                                    >
+                                        Клиенты
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item {{ currentRoute starts with 'app_service_' ? 'active' : '' }}"
+                                        href="{{ path('app_service_index') }}"
+                                    >
+                                        IT-услуги
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+
+                                <li>
+                                    <h6 class="dropdown-header">
+                                        Бизнес-аналитика
+                                    </h6>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item {{ currentRoute == 'app_management_dashboard' ? 'active' : '' }}"
+                                        href="{{ path('app_management_dashboard') }}"
+                                    >
+                                        Аналитика
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item {{ currentRoute == 'app_management_discount_simulator' ? 'active' : '' }}"
+                                        href="{{ path('app_management_discount_simulator') }}"
+                                    >
+                                        Симулятор скидок
+                                    </a>
+                                </li>
+
+                            </ul>
+
+                        </div>
 
                     {% endif %}
 
-                    {# Мой профиль с выпадающей карточкой #}
+                    {# Профиль пользователя #}
                     <div class="nav-item dropdown profile-dropdown">
 
                         <div class="d-flex align-items-center">
 
                             <a
-                                class="nav-link px-3 gta-link {{ currentRoute == 'app_profile' ? 'active fw-semibold' : '' }}"
+                                class="nav-link gta-link {{ currentRoute == 'app_profile' ? 'active fw-semibold' : '' }}"
                                 href="{{ path('app_profile') }}"
                             >
-                                Мой профиль
+                                Профиль
                             </a>
 
                             <button
@@ -135,10 +199,7 @@
 
                         </div>
 
-                        {# Карточка пользователя #}
-                        <div
-                            class="dropdown-menu dropdown-menu-end profile-dropdown-menu p-3"
-                        >
+                        <div class="dropdown-menu dropdown-menu-end profile-dropdown-menu p-3">
 
                             <div class="mb-3">
                                 <span class="gta-auth-badge">
@@ -180,10 +241,11 @@
                             </a>
 
                         </div>
+
                     </div>
 
                     <a
-                        class="nav-link px-3 gta-link {{ currentRoute == 'app_about' ? 'active fw-semibold' : '' }}"
+                        class="nav-link gta-link {{ currentRoute == 'app_about' ? 'active fw-semibold' : '' }}"
                         href="{{ path('app_about') }}"
                     >
                         О проекте
@@ -191,10 +253,9 @@
 
                 </div>
 
-                {# Правая часть: тема и действия #}
-                <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+                {# Правая группа кнопок #}
+                <div class="isd-nav-tools">
 
-                    {# Переключатель темы #}
                     <button
                         type="button"
                         class="theme-toggle"
@@ -204,14 +265,15 @@
                         ☀️ Classic
                     </button>
 
-                    {# Создание пользователя #}
                     {% if is_granted('ROLE_MANAGER') %}
+
                         <a
                             href="{{ path('app_users_new') }}"
                             class="btn btn-gta-primary btn-sm rounded-3"
                         >
                             + Пользователь
                         </a>
+
                     {% endif %}
 
                     {# Безопасный выход #}
@@ -220,6 +282,7 @@
                         method="post"
                         class="m-0"
                     >
+
                         <input
                             type="hidden"
                             name="_csrf_token"
@@ -232,14 +295,15 @@
                         >
                             Выход
                         </button>
+
                     </form>
 
                 </div>
 
             {% else %}
 
-                {# Меню для гостя #}
-                <div class="ms-lg-auto d-flex flex-wrap align-items-center gap-3 mt-3 mt-lg-0">
+                {# Навигация для гостя #}
+                <div class="isd-nav-tools ms-xl-auto">
 
                     <button
                         type="button"
@@ -262,5 +326,7 @@
             {% endif %}
 
         </div>
+
     </div>
+
 </nav>

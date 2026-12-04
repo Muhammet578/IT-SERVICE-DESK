@@ -1,0 +1,314 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    Управленческая аналитика | IT Service Desk
+{% endblock %}
+
+{% block body %}
+
+    <div class="isd-tickets isd-ticket-detail">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <span class="isd-tickets-kicker">
+                    УПРАВЛЕНИЕ БИЗНЕСОМ
+                </span>
+
+                <h1 class="h2 fw-bold mt-2 mb-2">
+                    Управленческая аналитика
+                </h1>
+
+                <p class="isd-tickets-description mb-0">
+                    Финансовые показатели и эффективность технической поддержки.
+                </p>
+            </div>
+
+            <a
+                href="{{ path('app_management_discount_simulator') }}"
+                class="btn isd-tickets-primary"
+            >
+                Симулятор скидок →
+            </a>
+        </div>
+
+        <section class="isd-tickets-hero rounded-4 mb-4">
+
+            <span class="isd-tickets-hero-label">
+                IT SERVICE DESK · BUSINESS ANALYTICS
+            </span>
+
+            <h2 class="h3 fw-bold mt-3">
+                Финансовый обзор
+            </h2>
+
+            <p>
+                Закрытые коммерческие заявки за выбранный период.
+            </p>
+
+            <div class="display-5 fw-bold">
+                {{ (stats.revenue / 100)|number_format(2, ',', ' ') }} ₽
+            </div>
+
+            <div class="mt-2">
+                Общая расчётная выручка
+            </div>
+
+        </section>
+
+        {# Фильтрация периода #}
+        <section class="card isd-ticket-detail-card mb-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                    {% for value, label in {
+                    '7': '7 дней',
+                    '30': '30 дней',
+                    '90': '90 дней'
+                } %}
+                        <a
+                            href="{{ path('app_management_dashboard', {
+                        period: value
+                    }) }}"
+                            class="btn {{ period == value
+                           ? 'isd-tickets-primary'
+                           : 'isd-tickets-secondary' }}"
+                        >
+                            {{ label }}
+                        </a>
+                    {% endfor %}
+
+                </div>
+
+                <form method="get" class="row g-3 align-items-end">
+
+                    <input type="hidden" name="period" value="custom">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Начальная дата</label>
+                        <input
+                            type="date"
+                            name="from"
+                            class="form-control"
+                            value="{{ from }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Конечная дата</label>
+                        <input
+                            type="date"
+                            name="to"
+                            class="form-control"
+                            value="{{ to }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-4">
+                        <button class="btn isd-tickets-primary w-100">
+                            Применить период
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </section>
+
+        <h2 class="h4 fw-bold mb-3">Финансовые показатели</h2>
+
+        <div class="row g-3 mb-4">
+
+            {% for label, amount in {
+            'Стоимость услуг': stats.subtotal,
+            'Предоставленные скидки': stats.discount,
+            'Выручка': stats.revenue,
+            'Себестоимость': stats.cost,
+            'Валовая прибыль': stats.grossProfit,
+            'Средняя стоимость заявки': stats.averageTicket
+        } %}
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="card isd-ticket-detail-card h-100">
+                        <div class="card-body p-4">
+
+                            <div class="isd-tickets-description mb-2">
+                                {{ label }}
+                            </div>
+
+                            <div class="fs-3 fw-bold">
+                                {{ (amount / 100)|number_format(2, ',', ' ') }} ₽
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            {% endfor %}
+
+            <div class="col-md-6 col-xl-4">
+                <div class="card isd-ticket-detail-card h-100">
+                    <div class="card-body p-4">
+
+                        <div class="isd-tickets-description mb-2">
+                            Валовая маржа
+                        </div>
+
+                        <div class="fs-3 fw-bold">
+                            {{ stats.grossMargin is not null
+                            ? stats.grossMargin|number_format(2, ',', ' ') ~ '%'
+                            : '—' }}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <h2 class="h4 fw-bold mb-3">Операционная аналитика</h2>
+
+        <div class="row g-3 mb-4">
+
+            {% for label, value in {
+            'Всего заявок': stats.totalTickets,
+            'Внутренние заявки': stats.internalTickets,
+            'Коммерческие заявки': stats.commercialTickets,
+            'Закрытые коммерческие': stats.completedCommercial,
+            'Всего клиентов': stats.customerCount,
+            'Новые клиенты': stats.newCustomers,
+            'Трудозатраты': (stats.workMinutes // 60) ~ ' ч ' ~
+                (stats.workMinutes % 60) ~ ' мин'
+        } %}
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="card isd-ticket-detail-card h-100">
+                        <div class="card-body p-4">
+
+                            <div class="isd-tickets-description mb-2">
+                                {{ label }}
+                            </div>
+
+                            <div class="fs-3 fw-bold">
+                                {{ value }}
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        {# Распределение заявок по статусам #}
+        <section class="card isd-ticket-detail-card mb-4">
+
+            <div class="card-header p-4">
+                <h2 class="h5 fw-bold mb-0">
+                    Заявки по статусам
+                </h2>
+            </div>
+
+            <div class="card-body p-4">
+
+                {% set colors = {
+                'Новая': 'bg-primary',
+                'В работе': 'bg-warning',
+                'Решена': 'bg-success',
+                'Закрыта': 'bg-secondary'
+            } %}
+
+                {% for status in stats.statuses %}
+
+                    {% set percent = stats.totalTickets > 0
+                    ? status.total / stats.totalTickets * 100
+                    : 0 %}
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>{{ status.name }}</span>
+                        <strong>{{ status.total }}</strong>
+                    </div>
+
+                    <div class="progress mb-4" style="height: 12px">
+
+                        <div
+                            class="progress-bar {{ colors[status.name] ?? 'bg-info' }}"
+                            style="width: {{ percent }}%"
+                        >
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        {# Рейтинги клиентов, услуг и категорий #}
+        <div class="row g-4 mb-4">
+
+            {% for heading, items in {
+            'Топ-5 клиентов по выручке': stats.topCustomers,
+            'Топ-5 IT-услуг по количеству': stats.topServices,
+            'Топ-5 категорий': stats.topCategories
+        } %}
+
+                <div class="col-xl-4">
+
+                    <section class="card isd-ticket-detail-card h-100">
+
+                        <div class="card-header p-4">
+                            <h2 class="h5 fw-bold mb-0">
+                                {{ heading }}
+                            </h2>
+                        </div>
+
+                        <div class="card-body p-4">
+
+                            {% for item in items %}
+
+                                <div class="isd-ticket-detail-field mb-3">
+
+                                    <div class="d-flex justify-content-between gap-2">
+
+                                        <span>
+                                            {{ loop.index }}. {{ item.name }}
+                                        </span>
+
+                                        <strong class="text-nowrap">
+                                            {% if item.revenue is defined %}
+                                                {{ (item.revenue / 100)|number_format(2, ',', ' ') }} ₽
+                                            {% else %}
+                                                {{ item.total }}
+                                            {% endif %}
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                            {% else %}
+
+                                <p class="isd-tickets-description">
+                                    Недостаточно данных.
+                                </p>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+{% endblock %}

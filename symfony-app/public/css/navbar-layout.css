@@ -1,0 +1,213 @@
+/* =========================================
+   IT SERVICE DESK — Navbar layout
+   Classic & Vice City
+   ========================================= */
+
+.isd-main-navbar {
+    padding: 10px 0;
+    z-index: 1030;
+}
+
+/* Расширенный контейнер навигации */
+.isd-navbar-container {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+/* Логотип */
+.isd-main-navbar .navbar-brand {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-right: 18px;
+}
+
+/* Основное меню */
+.isd-main-navbar .navbar-collapse {
+    min-width: 0;
+    align-items: center;
+}
+
+.isd-nav-links {
+    align-items: center;
+    gap: 2px;
+}
+
+.isd-main-navbar .nav-link {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 9px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    border-radius: 8px;
+}
+
+.isd-main-navbar button.nav-link {
+    border: 0;
+    background: transparent;
+}
+
+/* Правая группа кнопок */
+.isd-nav-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.isd-nav-tools form {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.isd-nav-tools .btn,
+.isd-nav-tools .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    min-height: 36px;
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+/* Выпадающее меню управления */
+.isd-management-menu {
+    min-width: 250px;
+    width: max-content;
+    padding: 10px;
+    border-radius: 14px;
+}
+
+.isd-management-menu .dropdown-item {
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: inherit;
+    transition: background-color 0.2s ease;
+}
+
+.isd-management-menu .dropdown-item:hover,
+.isd-management-menu .dropdown-item:focus {
+    background-color: rgba(128, 128, 128, 0.16);
+    color: inherit;
+}
+
+.isd-management-menu .dropdown-item.active {
+    background-color: rgba(128, 128, 128, 0.23);
+    color: inherit;
+    font-weight: 600;
+}
+
+.isd-management-menu .dropdown-header {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    color: inherit;
+    opacity: 0.65;
+}
+
+/* Карточка профиля */
+.isd-main-navbar .profile-dropdown {
+    flex-shrink: 0;
+}
+
+.isd-main-navbar .profile-dropdown-toggle {
+    flex-shrink: 0;
+}
+
+/* Большие экраны */
+@media (min-width: 1200px) {
+
+    .isd-main-navbar .navbar-collapse {
+        gap: 12px;
+    }
+
+    .isd-nav-links {
+        flex-wrap: nowrap;
+    }
+
+}
+
+/* Компактные ноутбуки */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+
+    .isd-navbar-container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .isd-main-navbar .navbar-brand {
+        margin-right: 8px;
+    }
+
+    .isd-main-navbar .nav-link {
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+
+    .isd-nav-tools {
+        gap: 6px;
+    }
+
+    .isd-nav-tools .btn,
+    .isd-nav-tools .theme-toggle {
+        font-size: 11px;
+    }
+
+}
+
+/* Планшеты и мобильные устройства */
+@media (max-width: 1199.98px) {
+
+    .isd-navbar-container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .isd-main-navbar .navbar-collapse {
+        padding-top: 16px;
+    }
+
+    .isd-nav-links {
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .isd-main-navbar .nav-link {
+        padding: 12px;
+        font-size: 14px;
+    }
+
+    .isd-main-navbar button.nav-link {
+        width: 100%;
+        text-align: left;
+    }
+
+    .isd-nav-tools {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        padding-top: 16px;
+        padding-bottom: 6px;
+        margin-top: 12px;
+        border-top: 1px solid rgba(128, 128, 128, 0.2);
+    }
+
+    .isd-management-menu {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .isd-main-navbar .profile-dropdown-menu {
+        max-width: 100%;
+    }
+
+}
