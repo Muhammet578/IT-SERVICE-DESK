@@ -89,6 +89,28 @@
                         </a>
                     {% endif %}
 
+                    {% if is_granted('ROLE_MANAGER') %}
+
+                        
+                        <a
+                            class="nav-link px-3 gta-link"
+                            href="{{ path('app_customer_index') }}"
+                        >
+                            Клиенты
+                        </a>
+                       
+                    {% endif %}
+                    {% if is_granted('ROLE_MANAGER') %}
+                        <a
+                            class="nav-link px-3 gta-link"
+                            href="{{ path('app_service_index') }}"
+                        >
+                            IT-услуги
+                        </a>
+                     
+
+                    {% endif %}
+
                     {# Мой профиль с выпадающей карточкой #}
                     <div class="nav-item dropdown profile-dropdown">
 

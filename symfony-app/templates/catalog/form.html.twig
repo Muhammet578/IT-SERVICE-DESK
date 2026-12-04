@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block body %}
+    <div class="container py-4">
+
+        <h1 class="h3 mb-4">{{ heading }}</h1>
+
+        <div class="row">
+            <div class="col-lg-8">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        {{ form_start(form) }}
+
+                        {{ form_widget(form) }}
+
+                        <div class="d-flex gap-2 mt-4">
+
+                            <button type="submit" class="btn btn-primary">
+                                Сохранить
+                            </button>
+
+                            <a
+                                href="{{ path('app_' ~ kind ~ '_index') }}"
+                                class="btn btn-outline-secondary"
+                            >
+                                Отмена
+                            </a>
+
+                        </div>
+
+                        {{ form_end(form) }}
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+{% endblock %}

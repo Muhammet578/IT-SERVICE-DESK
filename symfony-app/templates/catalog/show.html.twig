@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ item.name }}{% endblock %}
+
+{% block body %}
+    <div class="container py-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">{{ item.name }}</h1>
+
+            <span class="badge {{ item.active ? 'bg-success' : 'bg-secondary' }}">
+                {{ item.active ? 'Активен' : 'Неактивен' }}
+            </span>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                Основная информация
+            </div>
+
+            <div class="card-body">
+                <dl class="row mb-0">
+
+                    <dt class="col-sm-4">ID</dt>
+                    <dd class="col-sm-8">#{{ item.id }}</dd>
+
+                    {% if kind == 'customer' %}
+
+                        <dt class="col-sm-4">Организация</dt>
+                        <dd class="col-sm-8">
+                            {{ item.companyName ?? 'Не указана' }}
+                        </dd>
+
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">
+                            {{ item.email ?? 'Не указан' }}
+                        </dd>
+
+                        <dt class="col-sm-4">Телефон</dt>
+                        <dd class="col-sm-8">
+                            {{ item.phone ?? 'Не указан' }}
+                        </dd>
+
+                    {% else %}
+
+                        <dt class="col-sm-4">Описание</dt>
+                        <dd class="col-sm-8" style="white-space: pre-wrap">{{ item.description ?? 'Нет описания' }}</dd>
+
+                        <dt class="col-sm-4">Цена продажи</dt>
+                        <dd class="col-sm-8">
+                            {{ (item.price / 100)|number_format(2, ',', ' ') }} ₽
+                        </dd>
+
+                        <dt class="col-sm-4">Себестоимость</dt>
+                        <dd class="col-sm-8">
+                            {{ (item.cost / 100)|number_format(2, ',', ' ') }} ₽
+                        </dd>
+
+                    {% endif %}
+
+                    <dt class="col-sm-4">Дата создания</dt>
+                    <dd class="col-sm-8">
+                        {{ item.createdAt|date('d.m.Y H:i') }}
+                    </dd>
+
+                </dl>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a
+                class="btn btn-primary"
+                href="{{ path('app_' ~ kind ~ '_edit', {
+               id: item.id
+           }) }}"
+            >
+                Редактировать
+            </a>
+
+            <a
+                class="btn btn-outline-secondary"
+                href="{{ path('app_' ~ kind ~ '_index') }}"
+            >
+                Вернуться к списку
+            </a>
+        </div>
+
+    </div>
+{% endblock %}
