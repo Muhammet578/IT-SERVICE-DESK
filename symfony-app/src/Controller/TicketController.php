@@ -407,6 +407,19 @@ final class TicketController extends AbstractController
             );
         }
 
+        // Закрытые коммерческие заявки сохраняем для финансовой отчётности
+        if (
+            $ticket->isCommercial()
+            && $ticket->getStatus()->getName() === 'Закрыта'
+        ) {
+            $this->addFlash(
+                'danger',
+                'Нельзя удалить закрытую коммерческую заявку.'
+            );
+
+            return $this->redirectToRoute('app_tickets');
+        }
+
         // Удаляем заявку
         $entityManager->remove($ticket);
         $entityManager->flush();

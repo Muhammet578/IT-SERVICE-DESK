@@ -12,6 +12,7 @@ use App\Entity\Status;
 use App\Entity\TicketStatusHistory;
 use App\Repository\StatusRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\TicketServiceItem;
 
 final class TicketService
 {
@@ -134,6 +135,22 @@ final class TicketService
                     $targetStatus
                 )
             );
+        }
+
+        // Коммерческая заявка должна содержать хотя бы одну услугу
+        if (
+            $targetStatus === 'Закрыта'
+            && $ticket->isCommercial()
+        ) {
+            $itemsCount = $this->entityManager
+                ->getRepository(TicketServiceItem::class)
+                ->count(['ticket' => $ticket]);
+
+            if ($itemsCount === 0) {
+                throw new \DomainException(
+                    'Нельзя закрыть коммерческую заявку без услуг.'
+                );
+            }
         }
 
         // Сохраняем информацию об изменении статуса
